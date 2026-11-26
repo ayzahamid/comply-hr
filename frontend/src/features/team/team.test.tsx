@@ -109,7 +109,7 @@ describe('organization application shell', () => {
       within(navigation)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Your account', 'Team', 'Roles'])
+    ).toEqual(['Team', 'Roles', 'Your account'])
     expect(screen.getAllByText('Harbor Works')[0]).toBeVisible()
     expect(screen.getAllByText('Organization Admin')[0]).toBeVisible()
   })

@@ -6,11 +6,19 @@ import AccountPage from '../authentication/AccountPage'
 import type { AuthenticatedUser } from '../authentication/api'
 import { hasPermission } from '../authentication/permissions'
 
+const EmployeesPage = lazy(() => import('../employees/EmployeesPage'))
+const NewEmployeePage = lazy(() => import('../employees/NewEmployeePage'))
+const EmployeePage = lazy(() => import('../employees/EmployeePage'))
+const ClassificationsPage = lazy(
+  () => import('../classifications/ClassificationsPage'),
+)
 const TeamPage = lazy(() => import('../team/TeamPage'))
 const MemberPage = lazy(() => import('../team/MemberPage'))
 const RolesPage = lazy(() => import('../team/RolesPage'))
 const RolePage = lazy(() => import('../team/RolePage'))
 const SettingsPage = lazy(() => import('../settings/SettingsPage'))
+const DashboardPage = lazy(() => import('../dashboard/DashboardPage'))
+const CompensationPage = lazy(() => import('../compensation/CompensationPage'))
 
 export default function WorkspaceApp({
   user,
@@ -21,12 +29,24 @@ export default function WorkspaceApp({
 }) {
   const can = (permission: string) => hasPermission(user, permission)
   const items: ShellItem[] = [
-    { to: '/workspace', label: 'Your account' },
+    ...(can('analytics.workforce.read')
+      ? [{ to: '/dashboard', label: 'Dashboard' }]
+      : []),
+    ...(can('employees.read')
+      ? [{ to: '/employees', label: 'Employees' }]
+      : []),
+    ...(can('analytics.compensation.read')
+      ? [{ to: '/compensation', label: 'Compensation' }]
+      : []),
+    ...(can('classifications.manage')
+      ? [{ to: '/classifications', label: 'Classifications' }]
+      : []),
     ...(can('users.read') ? [{ to: '/team', label: 'Team' }] : []),
     ...(can('roles.read') ? [{ to: '/roles', label: 'Roles' }] : []),
     ...(can('organization.read')
       ? [{ to: '/settings', label: 'Settings' }]
       : []),
+    { to: '/workspace', label: 'Your account' },
   ]
   const guard = (permission: string, page: ReactNode) =>
     can(permission) ? page : <Navigate to="/workspace" replace />
@@ -43,6 +63,36 @@ export default function WorkspaceApp({
       <Suspense fallback={<Typography role="status">Loading…</Typography>}>
         <Routes>
           <Route path="workspace" element={<AccountPage user={user} />} />
+          <Route
+            path="dashboard"
+            element={guard(
+              'analytics.workforce.read',
+              <DashboardPage user={user} />,
+            )}
+          />
+          <Route
+            path="compensation"
+            element={guard(
+              'analytics.compensation.read',
+              <CompensationPage user={user} />,
+            )}
+          />
+          <Route
+            path="employees"
+            element={guard('employees.read', <EmployeesPage user={user} />)}
+          />
+          <Route
+            path="employees/new"
+            element={guard('employees.create', <NewEmployeePage user={user} />)}
+          />
+          <Route
+            path="employees/:id"
+            element={guard('employees.read', <EmployeePage user={user} />)}
+          />
+          <Route
+            path="classifications"
+            element={guard('classifications.manage', <ClassificationsPage />)}
+          />
           <Route
             path="team"
             element={guard('users.read', <TeamPage user={user} />)}
