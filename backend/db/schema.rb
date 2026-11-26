@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_26_140100) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_26_150400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -28,6 +28,34 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_140100) do
     t.index ["status", "created_at"], name: "index_organizations_on_status_and_created_at"
   end
 
+  create_table "permissions", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "scope", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_permissions_on_key", unique: true
+  end
+
+  create_table "role_permissions", force: :cascade do |t|
+    t.bigint "role_id", null: false
+    t.bigint "permission_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["permission_id"], name: "index_role_permissions_on_permission_id"
+    t.index ["role_id", "permission_id"], name: "index_role_permissions_on_role_id_and_permission_id", unique: true
+  end
+
+  create_table "roles", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.string "name", null: false
+    t.string "system_key"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_roles_on_organization_and_lower_name", unique: true
+    t.index ["organization_id", "id"], name: "index_roles_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "system_key"], name: "index_roles_on_organization_id_and_system_key", unique: true
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.inet "ip_address"
@@ -38,6 +66,17 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_140100) do
     t.datetime "updated_at", null: false
     t.index ["expires_at"], name: "index_sessions_on_expires_at"
     t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "user_permission_overrides", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "permission_id", null: false
+    t.string "effect", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["permission_id"], name: "index_user_permission_overrides_on_permission_id"
+    t.index ["user_id", "permission_id"], name: "index_user_permission_overrides_on_user_id_and_permission_id", unique: true
   end
 
   create_table "users", force: :cascade do |t|
@@ -51,10 +90,21 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_140100) do
     t.datetime "verified_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "role_id"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
+    t.index ["organization_id", "id"], name: "index_users_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "role_id"], name: "index_users_on_organization_id_and_role_id"
     t.index ["organization_id"], name: "index_users_on_organization_id"
+    t.index ["role_id"], name: "index_users_on_role_id"
+    t.check_constraint "role_id IS NULL OR organization_id IS NOT NULL AND account_scope::text = 'organization'::text", name: "users_role_requires_tenant"
   end
 
+  add_foreign_key "role_permissions", "permissions"
+  add_foreign_key "role_permissions", "roles"
+  add_foreign_key "roles", "organizations"
   add_foreign_key "sessions", "users"
+  add_foreign_key "user_permission_overrides", "permissions"
+  add_foreign_key "user_permission_overrides", "users", column: ["organization_id", "user_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "users", "organizations"
+  add_foreign_key "users", "roles", column: ["organization_id", "role_id"], primary_key: ["organization_id", "id"]
 end

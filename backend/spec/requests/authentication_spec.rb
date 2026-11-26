@@ -35,8 +35,11 @@ RSpec.describe "Authentication API", type: :request do
     expect(response).to have_http_status(:created)
     expect(Array(response.headers["Set-Cookie"]).join).to match(/session_id=.*HttpOnly.*SameSite=Lax/i)
     data = response.parsed_body.fetch("data")
-    expect(data.keys).to contain_exactly("id", "first_name", "last_name", "email_address", "account_scope", "organization")
+    expect(data.keys).to contain_exactly(
+      "id", "first_name", "last_name", "email_address", "account_scope", "organization", "role", "permissions"
+    )
     expect(data.fetch("organization")).to eq("id" => user.organization_id, "name" => user.organization.name)
+    expect(data).to include("role" => nil, "permissions" => [])
 
     get "/api/v1/me"
     expect(response).to have_http_status(:ok)
@@ -54,6 +57,32 @@ RSpec.describe "Authentication API", type: :request do
     expect(response).to have_http_status(:unauthorized)
     expect(response.parsed_body.fetch("error").except("request_id")).to eq(invalid)
     expect(user.sessions).to be_empty
+  end
+
+  it "recomputes effective grants on the existing signed-in session" do
+    Roles::ProvisionDefaultsService.call(organization: user.organization)
+    role = user.organization.roles.find_by!(system_key: "hr_generalist")
+    user.update!(role: role)
+    sign_in
+    data = response.parsed_body.fetch("data")
+    expect(data.fetch("role")).to eq("id" => role.id, "name" => role.name)
+    expect(data.fetch("permissions")).to include("compensation.read")
+
+    user.permission_overrides.create!(permission: Permission.find_by!(key: "compensation.read"), effect: "deny")
+    get "/api/v1/me"
+    expect(response.parsed_body.fetch("data").fetch("permissions")).not_to include(
+      "compensation.read", "employees.create", "analytics.compensation.read"
+    )
+  end
+
+  it "identifies a platform session without a tenant role or grants" do
+    platform_user = create(:user, :platform)
+    sign_in(details: { email_address: platform_user.email_address, password: platform_user.password })
+
+    expect(response).to have_http_status(:created)
+    expect(response.parsed_body.fetch("data")).to include(
+      "account_scope" => "platform", "organization" => nil, "role" => nil, "permissions" => []
+    )
   end
 
   it "rejects missing or non-string credentials" do

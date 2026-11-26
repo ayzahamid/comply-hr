@@ -1,6 +1,8 @@
 class Organization < ApplicationRecord
   extend FriendlyId
 
+  has_many :roles, dependent: :restrict_with_exception
+
   MAX_SLUG_LENGTH = 80
   REPORTING_CURRENCIES = %w[USD EUR GBP PKR JPY].freeze
   COUNTRY_CODES = ISO3166::Country.codes.to_set.freeze

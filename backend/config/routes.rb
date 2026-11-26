@@ -10,6 +10,11 @@ Rails.application.routes.draw do
       get "csrf", to: "sessions#csrf"
       get "me", to: "sessions#show"
       resource :session, only: %i[ create destroy ]
+      resources :permissions, only: :index
+      resources :roles, only: %i[ index show create update destroy ]
+      patch "users/:id/role", to: "user_access#update_role"
+      get "users/:id/permissions", to: "user_access#show_permissions"
+      patch "users/:id/permissions", to: "user_access#update_permissions"
     end
   end
 
