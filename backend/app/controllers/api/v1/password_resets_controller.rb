@@ -7,19 +7,14 @@ class Api::V1::PasswordResetsController < Api::V1::BaseController
   rate_limit to: 20, within: 15.minutes, only: :update, with: -> { render_rate_limit(15.minutes) }
 
   def create
-    email = json_fields!("email_address")["email_address"]
-    Authentication::RequestPasswordResetService.call(email_address: email) if email.is_a?(String) && email.bytesize <= 254
-    render json: { data: { status: "submitted" } }, status: :accepted
+    Authentication::RequestPasswordResetService.call(email_address: body_params.permit(:email_address)[:email_address])
+    render "api/v1/shared/submitted", status: :accepted
   end
 
   def update
-    fields = json_fields!("token", "password", "password_confirmation")
-    token, password, confirmation = fields.values_at("token", "password", "password_confirmation")
-    invalid_parameters! unless password.is_a?(String) && password.present? && confirmation.is_a?(String) && confirmation.present?
-
-    if token.is_a?(String) && token.bytesize.between?(1, 4096)
-      user = Authentication::ResetPasswordService.call(token: token, password: password, password_confirmation: confirmation)
-    end
+    reset = body_params.permit(:token, :password, :password_confirmation)
+    user = Authentication::ResetPasswordService.call(token: reset[:token], password: reset[:password],
+      password_confirmation: reset[:password_confirmation])
     return render_error(:unprocessable_content, "token_invalid", "This reset link is invalid or has expired.") unless user
 
     clear_session
@@ -27,7 +22,6 @@ class Api::V1::PasswordResetsController < Api::V1::BaseController
   rescue ActiveRecord::RecordInvalid => error
     raise unless error.record.is_a?(User)
 
-    fields = error.record.errors.to_hash.stringify_keys.slice("password", "password_confirmation")
-    render_error(:unprocessable_content, "validation_failed", "Check the submitted password.", fields: fields)
+    render_validation_errors(error.record, fields: %w[password password_confirmation], message: "Check the submitted password.")
   end
 end

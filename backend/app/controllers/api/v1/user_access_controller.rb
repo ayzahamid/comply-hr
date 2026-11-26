@@ -1,29 +1,31 @@
 class Api::V1::UserAccessController < Api::V1::AuthorizedController
+  before_action :set_user
   after_action :verify_policy_scoped
 
-  def update_role
-    user = authorize policy_scope(User).find(params[:id])
-    fields = json_fields!("role_id", "confirm_administrator_change")
-    role_id = fields["role_id"]
-    confirmation = fields.fetch("confirm_administrator_change", false)
-    invalid_parameters! unless role_id.is_a?(Integer) && role_id.positive? && [ true, false ].include?(confirmation)
-
-    user = Roles::AssignService.call(actor: Current.user, user_id: user.id, role_id: role_id,
-      confirm_administrator_change: confirmation)
-    render json: { data: UserAccessSerializer.call(user) }
+  def show_permissions
+    authorize @user
+    render :show
   end
 
-  def show_permissions
-    user = authorize policy_scope(User).find(params[:id])
-    render json: { data: UserAccessSerializer.call(user) }
+  def update_role
+    authorize @user
+    assignment = body_params.permit(:role_id, :confirm_administrator_change)
+    @user = Roles::AssignService.call(actor: current_user, user_id: @user.id, role_id: assignment[:role_id],
+      confirm_administrator_change: assignment.fetch(:confirm_administrator_change, false))
+    render :show
   end
 
   def update_permissions
-    user = authorize policy_scope(User).find(params[:id])
-    overrides = json_fields!("overrides")["overrides"]
-    invalid_parameters! unless overrides.is_a?(Hash) && overrides.present?
+    authorize @user
+    overrides = body_params.permit(overrides: {}).to_h[:overrides]
+    @user = UserPermissions::UpdateService.call(actor: current_user, user_id: @user.id, overrides: overrides)
+    render :show
+  end
 
-    user = UserPermissions::UpdateService.call(actor: Current.user, user_id: user.id, overrides: overrides)
-    render json: { data: UserAccessSerializer.call(user) }
+  private
+
+  def set_user
+    # Looking up within the tenant's scope makes a foreign-tenant ID the same 404 as a missing record.
+    @user = policy_scope(User).find(params[:id])
   end
 end

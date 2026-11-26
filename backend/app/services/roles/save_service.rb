@@ -1,5 +1,8 @@
 class Roles::SaveService < ApplicationService
   def call(actor:, permission_keys:, role_id: nil, name: nil)
+    reject_input! unless permission_keys.is_a?(Array) && permission_keys.all?(String)
+    reject_input! if role_id.nil? && !name.is_a?(String)
+
     Authorization::AccessChangeService.call(actor: actor, permission: "roles.manage") do |organization, delegation|
       role = role_id ? organization.roles.find(role_id) : organization.roles.new(name: name)
       raise Pundit::NotAuthorizedError if role.protected_admin?

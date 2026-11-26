@@ -1,5 +1,7 @@
 class Authentication::VerifyEmailService < ApplicationService
   def call(token:)
+    return unless Authentication::CredentialToken.well_formed?(token)
+
     candidate = User.find_by_token_for(:email_verification, token)
     return unless candidate&.awaiting_email_verification? && candidate.organization_id
 

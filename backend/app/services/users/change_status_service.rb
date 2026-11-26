@@ -1,5 +1,9 @@
 class Users::ChangeStatusService < ApplicationService
+  STATUSES = %w[active inactive].freeze
+
   def call(actor:, user_id:, status:)
+    reject_input! unless STATUSES.include?(status)
+
     Authorization::AccessChangeService.call(actor: actor, permission: "users.manage") do |organization, delegation|
       target = organization.users.lock.find_by!(id: user_id, account_scope: "organization")
       delegation.forbid_self!(target)

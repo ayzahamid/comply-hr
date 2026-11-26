@@ -1,6 +1,7 @@
 class Api::V1::BaseController < ApplicationController
   wrap_parameters false
   before_action :prevent_caching, prepend: true
+  before_action :use_json_format
 
   rescue_from ActiveRecord::RecordInvalid do |error|
     if error.record.is_a?(AuditLog)
@@ -13,6 +14,10 @@ class Api::V1::BaseController < ApplicationController
   rescue_from Authorization::ChangeError do |error|
     status = %w[validation_failed email_unavailable].include?(error.code) ? :unprocessable_content : :conflict
     render_error(status, error.code, error.message)
+  end
+
+  rescue_from ActionController::UnpermittedParameters, ActionController::ParameterMissing do
+    render_error(:unprocessable_content, "validation_failed", "Check the submitted values.")
   end
 
   rescue_from ActionController::InvalidAuthenticityToken do
@@ -30,28 +35,24 @@ class Api::V1::BaseController < ApplicationController
     Current.request_id = request.request_id
   end
 
+  # Responses are JSON views whatever the Accept header or path extension asks for.
+  def use_json_format
+    request.format = :json
+  end
+
+  # Write contracts cover the JSON body only, so route and query parameters never count as submitted fields.
+  def body_params
+    ActionController::Parameters.new(request.request_parameters)
+  end
+
+  # Lists ignore query parameters they do not support, but permit still rejects array and object values.
+  def query_params(*keys)
+    params.slice(*keys).permit(*keys)
+  end
+
   # Free-text search terms reach SQL debug logs, so keep searched requests at INFO.
   def protect_search_logs(&action)
     Rails.logger.silence(Logger::INFO, &action)
-  end
-
-  def json_fields!(*fields)
-    attributes = request.request_parameters
-    invalid_parameters! unless (attributes.keys - fields).empty?
-
-    attributes.slice(*fields)
-  end
-
-  def invalid_parameters!
-    raise Authorization::ChangeError.new("validation_failed", "Check the submitted values.")
-  end
-
-  def pagination
-    page = Integer(params.fetch(:page, "1").to_s, 10, exception: false)
-    per_page = Integer(params.fetch(:per_page, "25").to_s, 10, exception: false)
-    invalid_parameters! unless page&.between?(1, 2_147_483_647) && per_page&.between?(1, 100)
-
-    [ page, per_page ]
   end
 
   def render_error(status, code, message, fields: nil)
@@ -59,6 +60,11 @@ class Api::V1::BaseController < ApplicationController
     error = { code: code, message: message, request_id: request.request_id }
     error[:fields] = fields if fields.present?
     render json: { error: error }, status: status
+  end
+
+  def render_validation_errors(record, fields:, message: "Check the submitted values.")
+    messages = record.errors.to_hash.stringify_keys.slice(*fields)
+    render_error(:unprocessable_content, "validation_failed", message, fields: messages)
   end
 
   def render_rate_limit(wait = 3.minutes)

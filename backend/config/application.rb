@@ -26,6 +26,8 @@ module Backend
     config.middleware.insert_before Rails::Rack::Logger, SessionRequestLogging
     # Action Mailer's DEBUG subscriber writes complete bodies with credential links.
     config.action_mailer.logger = nil
+    # Fields a controller does not permit are rejected; Api::V1::BaseController answers 422 validation_failed.
+    config.action_controller.action_on_unpermitted_parameters = :raise
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.

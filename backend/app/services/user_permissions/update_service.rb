@@ -2,6 +2,8 @@ class UserPermissions::UpdateService < ApplicationService
   EFFECTS = %w[allow deny inherit].freeze
 
   def call(actor:, user_id:, overrides:)
+    reject_input! unless overrides.is_a?(Hash) && overrides.present?
+
     Authorization::AccessChangeService.call(actor: actor, permission: "roles.manage") do |organization, delegation|
       target = User.find_by!(id: user_id, organization_id: organization.id, account_scope: "organization")
       delegation.forbid_self!(target)

@@ -3,6 +3,10 @@ module SessionAuthentication
 
   private
 
+  def current_user
+    Current.user
+  end
+
   def signed_session_id
     cookies.signed[:session_id]
   end

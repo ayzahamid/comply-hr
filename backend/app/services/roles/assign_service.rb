@@ -1,5 +1,8 @@
 class Roles::AssignService < ApplicationService
   def call(actor:, user_id:, role_id:, confirm_administrator_change: false)
+    reject_input! unless role_id.is_a?(Integer) && role_id.positive?
+    reject_input! unless [ true, false ].include?(confirm_administrator_change)
+
     Authorization::AccessChangeService.call(actor: actor, permission: "users.manage") do |organization, delegation|
       target = User.find_by!(id: user_id, organization_id: organization.id, account_scope: "organization")
       role = organization.roles.find(role_id)

@@ -1,5 +1,6 @@
 class Api::V1::Platform::OrganizationsController < Api::V1::AuthorizedController
   around_action :protect_search_logs, only: :index, if: -> { params[:q].present? }
+  before_action :set_organization, except: :index
   after_action :verify_policy_scoped
 
   rescue_from Organizations::InvalidTransitionError do
@@ -7,53 +8,52 @@ class Api::V1::Platform::OrganizationsController < Api::V1::AuthorizedController
   end
 
   def index
-    authorize [ :platform, Organization ], :index?
-    scope = policy_scope([ :platform, Organization ])
-    query, status = params.values_at(:q, :status)
-    invalid_parameters! unless (query.nil? || (query.is_a?(String) && query.length <= 150)) &&
-      (status.nil? || status == "" || Organization.statuses.key?(status))
-
-    page, per_page = pagination
-    result = Organizations::SearchRepository.call(scope: scope, query: query&.strip, status: status,
-      page: page, per_page: per_page)
-    render json: { data: result.fetch(:rows).map { |row| PlatformOrganizationSerializer.call(row) }, meta: result.fetch(:meta) }
+    authorize [ :platform, Organization ]
+    @organizations = Organizations::ListService.call(scope: policy_scope([ :platform, Organization ]),
+      filters: query_params(:q, :status, :page, :per_page))
   end
 
   def show
-    render_organization(authorized_organization)
+    authorize [ :platform, @organization ]
   end
 
   def approve
-    transition(Organizations::ApproveService)
+    authorize [ :platform, @organization ]
+    @organization = Organizations::ApproveService.call(organization_id: @organization.id, actor: current_user,
+      reason_code: reason_code)
+    render :show
   end
 
   def reject
-    transition(Organizations::RejectService)
+    authorize [ :platform, @organization ]
+    @organization = Organizations::RejectService.call(organization_id: @organization.id, actor: current_user,
+      reason_code: reason_code)
+    render :show
   end
 
   def suspend
-    transition(Organizations::SuspendService)
+    authorize [ :platform, @organization ]
+    @organization = Organizations::SuspendService.call(organization_id: @organization.id, actor: current_user,
+      reason_code: reason_code)
+    render :show
   end
 
   def reactivate
-    transition(Organizations::ReactivateService)
+    authorize [ :platform, @organization ]
+    @organization = Organizations::ReactivateService.call(organization_id: @organization.id, actor: current_user,
+      reason_code: reason_code)
+    render :show
   end
 
   private
 
-  def authorized_organization
+  def set_organization
+    # Without platform read access the scope is empty, so check it first to answer 403 rather than 404.
     authorize [ :platform, Organization ], :index?
-    organization = policy_scope([ :platform, Organization ]).find(params[:id])
-    authorize [ :platform, organization ]
+    @organization = policy_scope([ :platform, Organization ]).find(params[:id])
   end
 
-  def transition(service)
-    organization = authorized_organization
-    fields = json_fields!("reason_code")
-    render_organization(service.call(organization_id: organization.id, actor: Current.user, reason_code: fields["reason_code"]))
-  end
-
-  def render_organization(organization)
-    render json: { data: PlatformOrganizationSerializer.call(organization, details: true) }
+  def reason_code
+    body_params.permit(:reason_code)[:reason_code]
   end
 end

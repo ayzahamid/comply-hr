@@ -6,46 +6,57 @@ class Api::V1::SessionsController < Api::V1::BaseController
   rate_limit to: 10, within: 3.minutes, name: "account", by: -> { account_rate_key },
     only: :create, with: -> { render_rate_limit }
 
+  rescue_from ActionController::ParameterMissing, with: :render_missing_credentials
+
   def csrf
-    render json: { data: { csrf_token: form_authenticity_token } }
+    @csrf_token = form_authenticity_token
   end
 
   def create
-    credentials = params.permit(:email_address, :password)
-    email, password = credentials.values_at(:email_address, :password)
-    unless email.is_a?(String) && email.present? && email.bytesize <= 254 && password.is_a?(String) && password.present?
-      return render_error(:unprocessable_content, "validation_failed", "Enter an email address and password.")
-    end
+    email_address, password = params.expect(:email_address, :password)
+    return render_missing_credentials unless credentials_well_formed?(email_address, password)
 
     restricted_user = nil
-    new_session = Authentication::LoginService.call(email_address: email, password: password,
+    new_session = Authentication::LoginService.call(email_address: email_address, password: password,
       previous_session_id: signed_session_id, ip_address: request.remote_ip,
       user_agent: request.user_agent&.slice(0, 512)) { |user| restricted_user = user }
-    if (state = Authentication::OnboardingState.for(restricted_user))
-      Authentication::LogoutService.call(session_id: signed_session_id)
-      clear_session
-      establish_onboarding_access(restricted_user)
-      return render_error(:forbidden, state.fetch(:status), "Check your organization registration status.")
-    end
-    unless new_session
-      return render_error(:unauthorized, "invalid_credentials", "The email address or password is incorrect.")
-    end
+
+    onboarding_state = Authentication::OnboardingState.for(restricted_user)
+    return deny_restricted_account(restricted_user, onboarding_state) if onboarding_state
+    return render_error(:unauthorized, "invalid_credentials", "The email address or password is incorrect.") unless new_session
 
     establish_session(new_session)
-    render json: { data: AuthenticatedUserSerializer.call(Current.user) }, status: :created
+    @user = current_user
+    render :show, status: :created
   end
 
   def show
-    if resume_session
-      render json: { data: AuthenticatedUserSerializer.call(Current.user) }
-    else
-      render_error(:unauthorized, "unauthenticated", "Sign in to continue.")
-    end
+    return render_error(:unauthorized, "unauthenticated", "Sign in to continue.") unless resume_session
+
+    @user = current_user
   end
 
   def destroy
     Authentication::LogoutService.call(session_id: signed_session_id)
     clear_session
     head :no_content
+  end
+
+  private
+
+  def credentials_well_formed?(email_address, password)
+    email_address.is_a?(String) && email_address.bytesize <= 254 && password.is_a?(String)
+  end
+
+  def render_missing_credentials
+    render_error(:unprocessable_content, "validation_failed", "Enter an email address and password.")
+  end
+
+  # Correct credentials for an account still in onboarding earn a scoped proof instead of a session.
+  def deny_restricted_account(user, onboarding_state)
+    Authentication::LogoutService.call(session_id: signed_session_id)
+    clear_session
+    establish_onboarding_access(user)
+    render_error(:forbidden, onboarding_state.fetch(:status), "Check your organization registration status.")
   end
 end

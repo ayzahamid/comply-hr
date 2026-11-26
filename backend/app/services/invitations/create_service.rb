@@ -1,5 +1,8 @@
 class Invitations::CreateService < ApplicationService
   def call(actor:, email_address:, role_id:)
+    reject_input! unless email_address.is_a?(String) && email_address.bytesize <= 254
+    reject_input! unless role_id.is_a?(Integer) && role_id.positive?
+
     Authorization::AccessChangeService.call(actor: actor, permission: "users.invite") do |organization, delegation|
       role = organization.roles.find(role_id)
       delegation.require_keys!(Authorization::OrganizationGrants.role_keys(role))

@@ -2,6 +2,9 @@ class Organizations::RegisterService < ApplicationService
   MAX_SLUG_ATTEMPTS = 3
 
   def call(organization_attributes:, admin_attributes:)
+    reject_input! unless text_fields?(organization_attributes) && text_fields?(admin_attributes)
+    reject_input! if admin_attributes[:password_confirmation].blank?
+
     attempts = 0
     begin
       attempts += 1
@@ -32,5 +35,11 @@ class Organizations::RegisterService < ApplicationService
       retry if error.record.is_a?(Organization) && errors.of_kind?(:slug, :taken) && attempts < MAX_SLUG_ATTEMPTS
       raise
     end
+  end
+
+  private
+
+  def text_fields?(attributes)
+    attributes.is_a?(Hash) && attributes.values.all?(String)
   end
 end

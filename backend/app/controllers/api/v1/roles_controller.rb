@@ -1,51 +1,40 @@
 class Api::V1::RolesController < Api::V1::AuthorizedController
+  before_action :set_role, only: %i[ show update destroy ]
   after_action :verify_policy_scoped, only: %i[ index show update destroy ]
 
   def index
     authorize Role
-    scope = policy_scope(Role)
-    page, per_page = pagination
-    total = scope.count
-    roles = scope.order(:name, :id).limit(per_page).offset((page - 1) * per_page).includes(:permissions)
-    render json: {
-      data: roles.map { |role| RoleSerializer.call(role) },
-      meta: { page: page, per_page: per_page, total_count: total, total_pages: (total + per_page - 1) / per_page }
-    }
+    @roles = Roles::ListService.call(scope: policy_scope(Role), filters: query_params(:page, :per_page))
   end
 
   def show
-    role = authorize policy_scope(Role).find(params[:id])
-    render json: { data: RoleSerializer.call(role) }
+    authorize @role
   end
 
   def create
     authorize Role
-    fields = json_fields!("name", "permission_keys")
-    invalid_parameters! unless fields["name"].is_a?(String)
-
-    role = Roles::SaveService.call(actor: Current.user, name: fields["name"], permission_keys: permission_keys!(fields))
-    render json: { data: RoleSerializer.call(role) }, status: :created
+    role = body_params.permit(:name, permission_keys: [])
+    @role = Roles::SaveService.call(actor: current_user, name: role[:name], permission_keys: role[:permission_keys])
+    render :show, status: :created
   end
 
   def update
-    role = authorize policy_scope(Role).find(params[:id])
-    fields = json_fields!("permission_keys")
-    updated = Roles::SaveService.call(actor: Current.user, role_id: role.id, permission_keys: permission_keys!(fields))
-    render json: { data: RoleSerializer.call(updated) }
+    authorize @role
+    permission_keys = body_params.permit(permission_keys: [])[:permission_keys]
+    @role = Roles::SaveService.call(actor: current_user, role_id: @role.id, permission_keys: permission_keys)
+    render :show
   end
 
   def destroy
-    role = authorize policy_scope(Role).find(params[:id])
-    Roles::DeleteService.call(actor: Current.user, role_id: role.id)
+    authorize @role
+    Roles::DeleteService.call(actor: current_user, role_id: @role.id)
     head :no_content
   end
 
   private
 
-  def permission_keys!(fields)
-    keys = fields["permission_keys"]
-    invalid_parameters! unless keys.is_a?(Array) && keys.all?(String)
-
-    keys
+  def set_role
+    # Looking up within the tenant's scope makes a foreign-tenant ID the same 404 as a missing record.
+    @role = policy_scope(Role).find(params[:id])
   end
 end

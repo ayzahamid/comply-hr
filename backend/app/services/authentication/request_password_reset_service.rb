@@ -1,5 +1,7 @@
 class Authentication::RequestPasswordResetService < ApplicationService
   def call(email_address:)
+    return unless email_address.is_a?(String) && email_address.bytesize <= 254
+
     user = User.find_by(email_address: email_address)
     return unless user&.password_recovery_available?
 

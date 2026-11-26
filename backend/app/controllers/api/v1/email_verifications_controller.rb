@@ -7,13 +7,13 @@ class Api::V1::EmailVerificationsController < Api::V1::BaseController
     with: -> { render_rate_limit(15.minutes) }
 
   def create
-    token = json_fields!("token")["token"]
-    user = Authentication::VerifyEmailService.call(token: token) if token.is_a?(String) && token.bytesize.between?(1, 4096)
+    user = Authentication::VerifyEmailService.call(token: body_params.permit(:token)[:token])
     return render_error(:unprocessable_content, "token_invalid", "This verification link is invalid or has expired.") unless user
 
     reset_session
     establish_onboarding_access(user)
-    render json: { data: Authentication::OnboardingState.for(user) }
+    @onboarding_state = Authentication::OnboardingState.for(user)
+    render "api/v1/shared/onboarding_state"
   end
 
   def resend
@@ -21,7 +21,7 @@ class Api::V1::EmailVerificationsController < Api::V1::BaseController
       return render_error(:forbidden, "verification_unavailable", "Verification is unavailable for this account.")
     end
 
-    render json: { data: { status: "submitted" } }, status: :accepted
+    render "api/v1/shared/submitted", status: :accepted
   end
 
   private

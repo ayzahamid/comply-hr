@@ -1,5 +1,8 @@
 class Authentication::ResetPasswordService < ApplicationService
   def call(token:, password:, password_confirmation:)
+    reject_input! unless filled_in?(password) && filled_in?(password_confirmation)
+    return unless Authentication::CredentialToken.well_formed?(token)
+
     candidate = User.find_by_password_reset_token(token)
     return unless candidate&.password_recovery_available?
 
@@ -14,5 +17,11 @@ class Authentication::ResetPasswordService < ApplicationService
       Audit::RecordService.call(action: "users.password_reset", resource: user, actor: user, organization: organization)
       user
     end
+  end
+
+  private
+
+  def filled_in?(value)
+    value.is_a?(String) && value.present?
   end
 end
