@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+unset DATABASE_URL PRIMARY_DATABASE_URL TEST_DATABASE_URL
+export RAILS_ENV=test
+export DATABASE_HOST=127.0.0.1
+export DATABASE_PORT="${E2E_DATABASE_PORT:-55432}"
+export TEST_DATABASE_NAME=comply_hr_e2e
+
+case "${1:-}" in
+  serve)
+    bin/rails runner 'db = ActiveRecord::Base.connection_db_config; abort "Expected isolated E2E PostgreSQL database" unless Rails.env.test? && db.database == "comply_hr_e2e" && db.host == "127.0.0.1"'
+    bin/rails db:create db:migrate
+    bin/rails runner script/e2e_fixtures.rb seed
+    exec bin/rails server --binding 127.0.0.1 --port 4304 --pid tmp/pids/e2e-server.pid
+    ;;
+  expire|revoke)
+    exec bin/rails runner script/e2e_fixtures.rb "$1"
+    ;;
+  *)
+    echo "Usage: bash script/e2e {serve|expire|revoke}" >&2
+    exit 1
+    ;;
+esac

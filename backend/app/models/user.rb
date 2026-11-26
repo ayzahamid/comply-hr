@@ -1,0 +1,20 @@
+class User < ApplicationRecord
+  has_secure_password reset_token: false
+
+  belongs_to :organization, optional: true
+  has_many :sessions, dependent: :destroy
+
+  enum :status, { pending_verification: "pending_verification", active: "active", inactive: "inactive" }, validate: true
+  enum :account_scope, { organization: "organization", platform: "platform" }, prefix: :account, validate: true
+
+  normalizes :email_address, with: ->(email) { email.strip.downcase }
+  normalizes :first_name, :last_name, with: ->(name) { name.strip }
+
+  validates :first_name, :last_name, presence: true, length: { maximum: 100 }
+  validates :email_address, presence: true, length: { maximum: 254 },
+    format: { with: URI::MailTo::EMAIL_REGEXP }, uniqueness: true
+  validates :password, length: { minimum: 12 }, allow_nil: true
+  validates :organization, presence: true, if: :account_organization?
+  validates :organization, absence: true, if: :account_platform?
+  validates :verified_at, presence: true, if: :active?
+end
