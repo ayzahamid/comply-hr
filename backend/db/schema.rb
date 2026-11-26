@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_26_170000) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_27_090300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -28,6 +28,37 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_170000) do
     t.index ["effective_user_id"], name: "index_audit_logs_on_effective_user_id"
     t.index ["occurred_at", "id"], name: "index_audit_logs_on_occurred_at_and_id"
     t.index ["organization_id", "occurred_at", "id"], name: "index_audit_logs_on_organization_id_and_occurred_at_and_id"
+  end
+
+  create_table "departments", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_departments_on_organization_and_lower_name", unique: true
+    t.index ["organization_id", "id"], name: "index_departments_on_organization_id_and_id", unique: true
+  end
+
+  create_table "employees", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "job_title_id", null: false
+    t.bigint "department_id"
+    t.string "employee_code", null: false
+    t.string "first_name", null: false
+    t.string "last_name", null: false
+    t.string "work_email"
+    t.string "country_code", null: false
+    t.string "employment_type", null: false
+    t.string "employment_status", default: "active", null: false
+    t.date "hire_date"
+    t.decimal "annual_gross_base_salary", precision: 14, scale: 2, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "country_code", "job_title_id"], name: "index_employees_on_tenant_country_and_job_title"
+    t.index ["organization_id", "department_id"], name: "index_employees_on_organization_id_and_department_id"
+    t.index ["organization_id", "employee_code"], name: "index_employees_on_organization_id_and_employee_code", unique: true
+    t.index ["organization_id", "first_name", "last_name", "id"], name: "index_employees_on_tenant_and_name_order"
+    t.index ["organization_id", "job_title_id"], name: "index_employees_on_organization_id_and_job_title_id"
   end
 
   create_table "invitations", force: :cascade do |t|
@@ -48,6 +79,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_170000) do
     t.index ["organization_id", "status", "created_at", "id"], name: "idx_on_organization_id_status_created_at_id_381da84299"
   end
 
+  create_table "job_titles", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_job_titles_on_organization_and_lower_name", unique: true
+    t.index ["organization_id", "id"], name: "index_job_titles_on_organization_id_and_id", unique: true
+  end
+
   create_table "organizations", force: :cascade do |t|
     t.string "name", null: false
     t.string "slug", null: false
@@ -59,6 +99,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_170000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "initial_admin_id"
+    t.datetime "reporting_currency_locked_at"
     t.index ["slug"], name: "index_organizations_on_slug", unique: true
     t.index ["status", "created_at"], name: "index_organizations_on_status_and_created_at"
   end
@@ -137,10 +178,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_170000) do
   add_foreign_key "audit_logs", "organizations"
   add_foreign_key "audit_logs", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "audit_logs", "users", column: "effective_user_id", on_delete: :nullify
+  add_foreign_key "departments", "organizations"
+  add_foreign_key "employees", "departments", column: ["organization_id", "department_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "employees", "job_titles", column: ["organization_id", "job_title_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "employees", "organizations"
   add_foreign_key "invitations", "organizations"
   add_foreign_key "invitations", "roles", column: ["organization_id", "role_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
   add_foreign_key "invitations", "users", column: ["organization_id", "accepted_user_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "invitations", "users", column: ["organization_id", "invited_by_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "job_titles", "organizations"
   add_foreign_key "organizations", "users", column: ["id", "initial_admin_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "role_permissions", "permissions"
   add_foreign_key "role_permissions", "roles"

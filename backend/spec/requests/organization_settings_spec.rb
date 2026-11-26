@@ -61,6 +61,23 @@ RSpec.describe "Organization settings", type: :request do
     expect(organization.reload.name).to eq("Harbor Works")
   end
 
+  it "keeps the reporting currency once salaries are recorded, even with no employees left" do
+    organization.update!(reporting_currency_locked_at: Time.current)
+    sign_in(admin)
+
+    write(:patch, "/api/v1/organization", name: "Harbor Group", reporting_currency: "EUR")
+    expect(response).to have_http_status(:conflict)
+    expect(response.parsed_body.fetch("error")).to include("code" => "currency_locked",
+      "message" => "The reporting currency can't change after salaries are recorded.")
+    expect(organization.reload).to have_attributes(name: "Harbor Works", reporting_currency: "USD")
+
+    write(:patch, "/api/v1/organization", name: "Harbor Group", reporting_currency: " usd ")
+    expect(response).to have_http_status(:ok)
+    expect(organization.reload).to have_attributes(name: "Harbor Group", reporting_currency: "USD")
+    expect(AuditLog.for_organization(organization).sole.metadata).to eq(
+      "before" => { "name" => "Harbor Works" }, "after" => { "name" => "Harbor Group" })
+  end
+
   it "rolls back the change when the audit event cannot be persisted" do
     sign_in(admin)
     allow(AuditLog).to receive(:create!).and_raise(ActiveRecord::RecordInvalid.new(AuditLog.new))

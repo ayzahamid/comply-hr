@@ -57,6 +57,13 @@ class Audit::RecordService < ApplicationService
       resource.is_a?(Invitation) && values == { before: "pending", after: "revoked" }
     when "invitations.accepted"
       resource.is_a?(Invitation) && values == { before: "pending", after: "accepted" }
+    when "employees.created", "employees.deleted"
+      resource.is_a?(Employee) && values == { employee_code: resource.employee_code }
+    when "employees.updated"
+      resource.is_a?(Employee) && values.keys == [ :fields ] && values[:fields].is_a?(Array) && values[:fields].any? &&
+        (values[:fields] - Employees::UpdateService::FIELDS).empty?
+    when "employees.compensation_updated"
+      resource.is_a?(Employee) && values.empty?
     when *Organizations::LifecycleTransition::AUDIT_ACTIONS.values
       resource.is_a?(Organization) && lifecycle_metadata?(action, values)
     else

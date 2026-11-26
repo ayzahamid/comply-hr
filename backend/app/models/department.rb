@@ -1,0 +1,9 @@
+class Department < ApplicationRecord
+  belongs_to :organization
+  has_many :employees, dependent: :restrict_with_exception
+
+  normalizes :name, with: ->(value) { value.strip }
+
+  validates :name, presence: true, length: { maximum: 100 },
+    uniqueness: { scope: :organization_id, case_sensitive: false }
+end

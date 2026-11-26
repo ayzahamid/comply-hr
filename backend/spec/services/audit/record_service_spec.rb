@@ -33,4 +33,34 @@ RSpec.describe "Audit recording" do
     expect { record.call({ after: [] }, create(:organization)) }.to raise_error(ArgumentError)
     expect(AuditLog.count).to eq(0)
   end
+
+  it "allows employee events with identifiers and field names only, never names or salary amounts" do
+    employee = create(:employee, organization: organization, job_title: create(:job_title, organization: organization),
+      employee_code: "EMP-1")
+    record = ->(action, metadata) do
+      Audit::RecordService.call(action: action, resource: employee, organization: organization, actor: actor, metadata: metadata)
+    end
+
+    record.call("employees.created", { employee_code: "EMP-1" })
+    record.call("employees.updated", { fields: %w[first_name hire_date] })
+    record.call("employees.compensation_updated", {})
+    record.call("employees.deleted", { employee_code: "EMP-1" })
+    expect(AuditLog.pluck(:action)).to eq(%w[employees.created employees.updated employees.compensation_updated employees.deleted])
+
+    [
+      [ "employees.created", { employee_code: "EMP-2" } ],
+      [ "employees.created", { employee_code: "EMP-1", first_name: employee.first_name } ],
+      [ "employees.updated", { fields: [] } ],
+      [ "employees.updated", { fields: %w[annual_gross_base_salary] } ],
+      [ "employees.updated", { fields: %w[first_name], after: { first_name: "Sana" } } ],
+      [ "employees.compensation_updated", { after: "85000.00" } ],
+      [ "employees.deleted", { employee_code: "EMP-1", annual_gross_base_salary: "85000.00" } ],
+      [ "employees.created", { employee_code: role.name } ]
+    ].each do |action, metadata|
+      expect { record.call(action, metadata) }.to raise_error(ArgumentError)
+    end
+    expect { Audit::RecordService.call(action: "employees.deleted", resource: role, organization: organization, metadata: {}) }
+      .to raise_error(ArgumentError)
+    expect(AuditLog.count).to eq(4)
+  end
 end

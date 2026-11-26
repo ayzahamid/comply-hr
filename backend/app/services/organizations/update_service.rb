@@ -5,8 +5,12 @@ class Organizations::UpdateService < ApplicationService
     reject_input! unless attributes.values.all?(String)
 
     Authorization::AccessChangeService.call(actor: actor, permission: "organization.update") do |organization, delegation|
-      # Phase 08 boundary: reject reporting_currency changes here once compensation records lock the currency.
       organization.assign_attributes(attributes.slice(*FIELDS))
+      # The first salary write sets the marker under this same lock, so recorded amounts keep their currency.
+      if organization.reporting_currency_changed? && organization.reporting_currency_locked_at?
+        raise Authorization::ChangeError.new("currency_locked", "The reporting currency can't change after salaries are recorded.")
+      end
+
       changes = organization.changes.slice(*FIELDS)
       organization.save!
       if changes.any?
