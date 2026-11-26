@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_26_160200) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_26_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -28,6 +28,24 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_160200) do
     t.index ["effective_user_id"], name: "index_audit_logs_on_effective_user_id"
     t.index ["occurred_at", "id"], name: "index_audit_logs_on_occurred_at_and_id"
     t.index ["organization_id", "occurred_at", "id"], name: "index_audit_logs_on_organization_id_and_occurred_at_and_id"
+  end
+
+  create_table "invitations", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "role_id", null: false
+    t.bigint "invited_by_id", null: false
+    t.bigint "accepted_user_id"
+    t.string "email_address", null: false
+    t.string "status", default: "pending", null: false
+    t.integer "issue_version", default: 1, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "accepted_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "email_address"], name: "index_invitations_on_outstanding_email", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["organization_id", "role_id"], name: "index_invitations_on_organization_id_and_role_id"
+    t.index ["organization_id", "status", "created_at", "id"], name: "idx_on_organization_id_status_created_at_id_381da84299"
   end
 
   create_table "organizations", force: :cascade do |t|
@@ -119,6 +137,10 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_160200) do
   add_foreign_key "audit_logs", "organizations"
   add_foreign_key "audit_logs", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "audit_logs", "users", column: "effective_user_id", on_delete: :nullify
+  add_foreign_key "invitations", "organizations"
+  add_foreign_key "invitations", "roles", column: ["organization_id", "role_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "invitations", "users", column: ["organization_id", "accepted_user_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "invitations", "users", column: ["organization_id", "invited_by_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "organizations", "users", column: ["id", "initial_admin_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "role_permissions", "permissions"
   add_foreign_key "role_permissions", "roles"

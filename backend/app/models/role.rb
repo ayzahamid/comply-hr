@@ -4,6 +4,7 @@ class Role < ApplicationRecord
 
   belongs_to :organization
   has_many :users, dependent: :restrict_with_exception
+  has_many :invitations
   has_many :role_permissions, dependent: :destroy
   has_many :permissions, through: :role_permissions
 

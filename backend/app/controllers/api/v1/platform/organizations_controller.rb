@@ -41,10 +41,6 @@ class Api::V1::Platform::OrganizationsController < Api::V1::AuthorizedController
 
   private
 
-  def protect_search_logs(&action)
-    Rails.logger.silence(Logger::INFO, &action)
-  end
-
   def authorized_organization
     authorize [ :platform, Organization ], :index?
     organization = policy_scope([ :platform, Organization ]).find(params[:id])

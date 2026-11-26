@@ -5,6 +5,18 @@ class UserPolicy < ApplicationPolicy
     end
   end
 
+  def index?
+    allowed?("users.read")
+  end
+
+  def show?
+    tenant_user? && index?
+  end
+
+  def update?
+    tenant_user? && allowed?("users.manage")
+  end
+
   def update_role?
     tenant_user? && allowed?("users.manage")
   end

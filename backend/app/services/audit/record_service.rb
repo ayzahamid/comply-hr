@@ -41,6 +41,20 @@ class Audit::RecordService < ApplicationService
       resource.is_a?(User) && resource.account_platform? && values == { after: "active" }
     when "users.password_reset"
       resource.is_a?(User) && values.empty?
+    when "users.deactivated"
+      resource.is_a?(User) && values.keys.to_set == Set[:before, :after] && values[:after] == "inactive" &&
+        %w[active pending_verification].include?(values[:before])
+    when "users.reactivated"
+      resource.is_a?(User) && values.keys.to_set == Set[:before, :after] && values[:before] == "inactive" &&
+        %w[active pending_verification].include?(values[:after])
+    when "invitations.created"
+      resource.is_a?(Invitation) && values == { role_id: resource.role_id, after: "pending" }
+    when "invitations.resent"
+      resource.is_a?(Invitation) && transition?(values) { |value| value.is_a?(Integer) && value.positive? }
+    when "invitations.revoked"
+      resource.is_a?(Invitation) && values == { before: "pending", after: "revoked" }
+    when "invitations.accepted"
+      resource.is_a?(Invitation) && values == { before: "pending", after: "accepted" }
     when *Organizations::LifecycleTransition::AUDIT_ACTIONS.values
       resource.is_a?(Organization) && lifecycle_metadata?(action, values)
     else

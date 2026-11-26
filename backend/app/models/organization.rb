@@ -3,6 +3,7 @@ class Organization < ApplicationRecord
 
   has_many :roles, dependent: :restrict_with_exception
   has_many :users, dependent: :restrict_with_exception
+  has_many :invitations, dependent: :restrict_with_exception
   belongs_to :initial_admin, class_name: "User", optional: true
 
   MAX_SLUG_LENGTH = 80

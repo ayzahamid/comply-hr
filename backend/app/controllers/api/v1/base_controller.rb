@@ -11,7 +11,7 @@ class Api::V1::BaseController < ApplicationController
   end
 
   rescue_from Authorization::ChangeError do |error|
-    status = error.code == "validation_failed" ? :unprocessable_content : :conflict
+    status = %w[validation_failed email_unavailable].include?(error.code) ? :unprocessable_content : :conflict
     render_error(status, error.code, error.message)
   end
 
@@ -28,6 +28,11 @@ class Api::V1::BaseController < ApplicationController
   def prevent_caching
     response.headers["Cache-Control"] = "no-store"
     Current.request_id = request.request_id
+  end
+
+  # Free-text search terms reach SQL debug logs, so keep searched requests at INFO.
+  def protect_search_logs(&action)
+    Rails.logger.silence(Logger::INFO, &action)
   end
 
   def json_fields!(*fields)

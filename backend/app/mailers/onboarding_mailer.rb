@@ -67,14 +67,31 @@ class OnboardingMailer < ApplicationMailer
       action: "Reset password", path: "/reset-password", token: user.password_reset_token)
   end
 
+  def invitation
+    invitation = Invitation.includes(:organization, :role, :invited_by).find_by(id: params[:invitation_id])
+    return unless invitation&.usable? && invitation.issue_version == params[:issue_version] &&
+      invitation.organization.status == "active"
+
+    inviter = invitation.invited_by
+    @recipient = nil
+    deliver_notice(invitation.email_address, subject: "Join #{invitation.organization.name} on ComplyHR",
+      message: "#{inviter.first_name} #{inviter.last_name} invited you to join #{invitation.organization.name} " \
+               "as #{invitation.role.name}. The link expires in 72 hours and can be used once.",
+      action: "Accept invitation", path: "/accept-invitation", token: invitation.generate_token_for(:acceptance))
+  end
+
   private
 
   def notice(recipient, subject:, message:, action:, path:, token: nil)
     @recipient = recipient.first_name
+    deliver_notice(recipient.email_address, subject: subject, message: message, action: action, path: path, token: token)
+  end
+
+  def deliver_notice(address, subject:, message:, action:, path:, token: nil)
     @heading = subject
     @message = message
     @action = action
     @url = frontend_link(path, token: token)
-    mail(to: recipient.email_address, subject: subject, template_name: "notice")
+    mail(to: address, subject: subject, template_name: "notice")
   end
 end

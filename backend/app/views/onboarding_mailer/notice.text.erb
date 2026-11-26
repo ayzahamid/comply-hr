@@ -2,7 +2,7 @@ ComplyHR
 
 <%= @heading %>
 
-Hello <%= @recipient %>,
+<%= @recipient ? "Hello #{@recipient}," : "Hello," %>
 
 <%= @message %>
 

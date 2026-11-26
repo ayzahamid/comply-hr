@@ -17,8 +17,14 @@ Rails.application.routes.draw do
       post "email_verification/resend", to: "email_verifications#resend"
       post "password_resets", to: "password_resets#create"
       patch "password_reset", to: "password_resets#update"
+      post "invitation_acceptance/preview", to: "invitation_acceptances#preview"
+      post "invitation_acceptance", to: "invitation_acceptances#create"
+      resources :invitations, only: %i[ index create destroy ] do
+        post :resend, on: :member
+      end
       resources :permissions, only: :index
       resources :roles, only: %i[ index show create update destroy ]
+      resources :users, only: %i[ index show update ]
       patch "users/:id/role", to: "user_access#update_role"
       get "users/:id/permissions", to: "user_access#show_permissions"
       patch "users/:id/permissions", to: "user_access#update_permissions"
