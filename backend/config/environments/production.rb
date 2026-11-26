@@ -4,7 +4,9 @@ Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
   # The public hostname (no scheme or port) that serves both the React app and the API.
-  app_host = ENV.fetch("APP_HOST") { raise "Set APP_HOST to the public hostname before starting production." }
+  # Render sets RENDER_EXTERNAL_HOSTNAME to the service's onrender.com hostname.
+  app_host = ENV["APP_HOST"].presence || ENV["RENDER_EXTERNAL_HOSTNAME"].presence ||
+    raise("Set APP_HOST to the public hostname before starting production.")
 
   # Code is not reloaded between requests.
   config.enable_reloading = false
@@ -32,6 +34,12 @@ Rails.application.configure do
 
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+
+  # request.remote_ip (login rate limits, session records) skips private-network proxies by default.
+  # If the platform edge appends public proxy addresses, list them here as comma-separated CIDRs.
+  if (proxies = ENV["TRUSTED_PROXIES"].to_s.split(",").map(&:strip).reject(&:empty?)).any?
+    config.action_dispatch.trusted_proxies = ActionDispatch::RemoteIp::TRUSTED_PROXIES + proxies.map { |proxy| IPAddr.new(proxy) }
+  end
 
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [ :request_id ]
@@ -65,11 +73,12 @@ Rails.application.configure do
   }
   config.action_mailer.smtp_settings = {
     address: ENV.fetch("SMTP_ADDRESS", "smtp.resend.com"),
-    port: ENV.fetch("SMTP_PORT", 587),
+    # Render Free blocks outbound 25, 465 and 587. Resend accepts STARTTLS on 2587; TLS is required, not optional.
+    port: Integer(ENV.fetch("SMTP_PORT", 2587)),
     user_name: ENV.fetch("SMTP_USERNAME", "resend"),
     password: ENV["SMTP_PASSWORD"],
     authentication: :plain,
-    enable_starttls_auto: true,
+    enable_starttls: true,
     open_timeout: 5,
     read_timeout: 10
   }

@@ -1,102 +1,53 @@
-# Render Blueprint for ComplyHR: one Docker web service (React + Rails on one HTTPS origin) and one
-# managed PostgreSQL instance holding the primary, Solid Queue and Solid Cache databases.
+# Render Blueprint for ComplyHR on free plans: one Docker web service serves the React build and the
+# Rails API from one HTTPS origin and runs Solid Queue inside Puma. PostgreSQL is an external Neon
+# Free project with three databases (primary, queue, cache).
 #
-# Values marked `sync: false` are prompted for in the Render dashboard when the Blueprint is created.
-# Never commit real values. Plans and region are placeholders for the owner to confirm before applying.
-
-envVarGroups:
-  - name: complyhr-shared
-    envVars:
-      # Signs and encrypts cookies. Generated once by Render and shared by web and any worker.
-      - key: SECRET_KEY_BASE
-        generateValue: true
-      # Public hostname only, for example complyhr.onrender.com or hr.example.com.
-      - key: APP_HOST
-        sync: false
-      # Exact public HTTPS origin used in email links, for example https://complyhr.onrender.com.
-      - key: APP_FRONTEND_URL
-        sync: false
-      # Verified Resend sender, for example "ComplyHR <no-reply@mail.example.com>".
-      - key: MAILER_FROM
-        sync: false
-      - key: SMTP_ADDRESS
-        value: smtp.resend.com
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_USERNAME
-        value: resend
-      # Resend API key with sending access only.
-      - key: SMTP_PASSWORD
-        sync: false
-      - key: CACHE_DATABASE_NAME
-        value: complyhr_production_cache
-      - key: QUEUE_DATABASE_NAME
-        value: complyhr_production_queue
-
-databases:
-  - name: complyhr-postgres
-    databaseName: complyhr_production
-    user: complyhr
-    plan: basic-256mb
-    region: oregon
-    postgresMajorVersion: "16"
-    # No public access; the web service connects over Render's private network.
-    ipAllowList: []
+# Values marked `sync: false` are prompted for once, when the Blueprint is created. Never commit them.
+# Render Free: 512 MB RAM, 0.1 CPU, spins down after 15 minutes without inbound traffic, no shell,
+# no pre-deploy command, and outbound SMTP ports 25, 465 and 587 blocked.
 
 services:
   - type: web
     name: complyhr
     runtime: docker
-    plan: starter
-    region: oregon
+    plan: free
+    # Keep Render and Neon in the same region (Frankfurt here pairs with Neon aws-eu-central-1).
+    region: frankfurt
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /up
+    autoDeployTrigger: commit
     envVars:
-      - fromGroup: complyhr-shared
-      # Run the Solid Queue supervisor inside Puma (one instance). Remove this and enable the worker
-      # below to run jobs in a separate service.
+      # Signs and encrypts cookies. Generated once by Render; keep it stable across deploys.
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      # Optional: set only for a custom domain. Without it the app uses RENDER_EXTERNAL_HOSTNAME.
+      # - key: APP_HOST
+      #   value: hr.example.com
+      # Neon direct (non-pooled) connection strings ending in ?sslmode=require, one per database.
+      - key: DATABASE_URL
+        sync: false
+      - key: QUEUE_DATABASE_URL
+        sync: false
+      - key: CACHE_DATABASE_URL
+        sync: false
+      # Run Solid Queue as threads inside the Puma process (no free background worker exists).
       - key: SOLID_QUEUE_IN_PUMA
         value: "true"
-      - key: DATABASE_HOST
-        fromDatabase:
-          name: complyhr-postgres
-          property: host
-      - key: DATABASE_PORT
-        fromDatabase:
-          name: complyhr-postgres
-          property: port
-      - key: DATABASE_USERNAME
-        fromDatabase:
-          name: complyhr-postgres
-          property: user
-      - key: DATABASE_PASSWORD
-        fromDatabase:
-          name: complyhr-postgres
-          property: password
-      - key: DATABASE_NAME
-        fromDatabase:
-          name: complyhr-postgres
-          property: database
-
-  # Optional dedicated Solid Queue worker (an extra paid instance). It does not run db:prepare.
-  # - type: worker
-  #   name: complyhr-jobs
-  #   runtime: docker
-  #   plan: starter
-  #   region: oregon
-  #   dockerfilePath: ./Dockerfile
-  #   dockerContext: .
-  #   dockerCommand: ./bin/jobs
-  #   envVars:
-  #     - fromGroup: complyhr-shared
-  #     - key: DATABASE_HOST
-  #       fromDatabase: { name: complyhr-postgres, property: host }
-  #     - key: DATABASE_PORT
-  #       fromDatabase: { name: complyhr-postgres, property: port }
-  #     - key: DATABASE_USERNAME
-  #       fromDatabase: { name: complyhr-postgres, property: user }
-  #     - key: DATABASE_PASSWORD
-  #       fromDatabase: { name: complyhr-postgres, property: password }
-  #     - key: DATABASE_NAME
-  #       fromDatabase: { name: complyhr-postgres, property: database }
+      - key: SOLID_QUEUE_SUPERVISOR_MODE
+        value: async
+      - key: RAILS_MAX_THREADS
+        value: "3"
+      # Resend SMTP over STARTTLS on 2587, the port Render Free allows.
+      - key: SMTP_ADDRESS
+        value: smtp.resend.com
+      - key: SMTP_PORT
+        value: "2587"
+      - key: SMTP_USERNAME
+        value: resend
+      # Resend API key with sending access only.
+      - key: SMTP_PASSWORD
+        sync: false
+      # Sender on a Resend-verified domain, or onboarding@resend.dev (delivers only to the Resend account owner).
+      - key: MAILER_FROM
+        sync: false

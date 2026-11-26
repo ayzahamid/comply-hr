@@ -32,6 +32,14 @@ class Employee < ApplicationRecord
     "#{first_name} #{last_name}"
   end
 
+  # A job title or department deleted after validation passed fails its foreign key; report it as invalid input.
+  def save_with_classifications!
+    save!
+  rescue ActiveRecord::InvalidForeignKey => error
+    errors.add(error.message.include?("department_id") ? :department_id : :job_title_id, :invalid)
+    raise ActiveRecord::RecordInvalid, self
+  end
+
   private
 
   # The decimal column rounds to two places on assignment, so check the submitted value before casting.

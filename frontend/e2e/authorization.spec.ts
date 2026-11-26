@@ -5,20 +5,12 @@ import {
   type Page,
 } from '@playwright/test'
 import type { AuthenticatedUser } from '../src/features/authentication/api.ts'
+import { signInAs } from './sessions.ts'
 
 const coordinatorEmail = 'amina@browser.example.test'
 const administratorEmail = 'admin@browser.example.test'
 const otherAdministratorEmail = 'foreign-admin@browser.example.test'
 const generalistEmail = 'generalist@browser.example.test'
-const password = 'browser-test-password-04'
-
-async function login(request: APIRequestContext, email: string) {
-  const response = await request.post('/api/v1/session', {
-    data: { email_address: email, password },
-    headers: await csrfHeaders(request),
-  })
-  expect(response.status()).toBe(201)
-}
 
 async function csrfHeaders(request: APIRequestContext) {
   const response = await request.get('/api/v1/csrf')
@@ -36,8 +28,7 @@ async function currentUser(page: Page): Promise<AuthenticatedUser> {
 test('shows the coordinator role and denies protected role management', async ({
   page,
 }) => {
-  await login(page.request, coordinatorEmail)
-  await page.goto('/workspace')
+  await signInAs(page, coordinatorEmail)
   const user = await currentUser(page)
   expect(user.role).toMatchObject({ name: 'HR Coordinator' })
   expect(user.permissions).toContain('employees.update_general')
@@ -62,8 +53,8 @@ test('isolates tenant members when both administrators can read roles', async ({
 }) => {
   const other = await browser.newContext({ baseURL })
   try {
-    await login(page.request, administratorEmail)
-    await login(other.request, otherAdministratorEmail)
+    await signInAs(page, administratorEmail)
+    await signInAs(await other.newPage(), otherAdministratorEmail)
     const foreign = await other.request.get('/api/v1/roles')
     expect(foreign.ok()).toBe(true)
     const [{ id }] = (await foreign.json()).data
@@ -85,9 +76,8 @@ test('applies and removes an override without a new login', async ({
 }) => {
   const admin = await browser.newContext({ baseURL })
   try {
-    await login(page.request, generalistEmail)
-    await login(admin.request, administratorEmail)
-    await page.goto('/workspace')
+    await signInAs(page, generalistEmail)
+    await signInAs(await admin.newPage(), administratorEmail)
     await expect(
       page.getByRole('main').getByText('HR Generalist'),
     ).toBeVisible()

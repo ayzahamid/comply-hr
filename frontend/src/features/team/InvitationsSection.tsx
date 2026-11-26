@@ -29,6 +29,7 @@ import {
   revokeInvitation,
   type Invitation,
 } from './api'
+import { visuallyHidden } from '../../app/visuallyHidden'
 
 const date = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -146,7 +147,11 @@ export default function InvitationsSection({
                   Expires
                 </TableCell>
                 {canInvite && (
-                  <TableCell scope="col" align="right">
+                  <TableCell
+                    scope="col"
+                    align="right"
+                    sx={{ position: 'relative' }}
+                  >
                     <Box component="span" sx={visuallyHidden}>
                       Actions
                     </Box>
@@ -271,12 +276,3 @@ export default function InvitationsSection({
     </Paper>
   )
 }
-
-const visuallyHidden = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-} as const

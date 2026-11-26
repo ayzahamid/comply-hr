@@ -15,7 +15,7 @@ class Employees::UpdateService < ApplicationService
       employee = organization.employees.find(employee_id)
       employee.assign_attributes(attributes)
       fields = (employee.changed & FIELDS).sort
-      employee.save!
+      employee.save_with_classifications!
       if fields.any?
         Audit::RecordService.call(action: "employees.updated", resource: employee, organization: organization,
           actor: delegation.actor, metadata: { fields: fields })

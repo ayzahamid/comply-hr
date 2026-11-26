@@ -9,10 +9,9 @@ test('signs in, restores the session after refresh, and signs out', async ({
   page,
 }) => {
   await submitLogin(page, email)
-  await expect(page).toHaveURL(/\/workspace$/)
-  await expect(
-    page.getByRole('heading', { name: 'Your account' }),
-  ).toBeVisible()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await page.goto('/workspace')
   await expect(page.getByRole('main').getByText('Amina Khan')).toBeVisible()
   await expect(page.getByRole('main').getByText('Harbor Works')).toBeVisible()
   const authCookie = (await page.context().cookies()).find(
@@ -23,7 +22,7 @@ test('signs in, restores the session after refresh, and signs out', async ({
   await page.reload()
   await expect(page.getByRole('main').getByText('Amina Khan')).toBeVisible()
   await page.goto('/login')
-  await expect(page).toHaveURL(/\/workspace$/)
+  await expect(page).toHaveURL(/\/dashboard$/)
 
   const logout = page.waitForResponse(
     (response) =>
@@ -101,6 +100,10 @@ for (const action of ['expire', 'revoke']) {
     'rejects a session after the server marks it ' + action,
     async ({ page }) => {
       await submitLogin(page, email)
+      await expect(
+        page.getByRole('heading', { name: 'Dashboard' }),
+      ).toBeVisible()
+      await page.goto('/workspace')
       await expect(page.getByRole('main').getByText('Amina Khan')).toBeVisible()
       execFileSync('bash', ['script/e2e', action], {
         cwd: resolve(import.meta.dirname, '../../backend'),

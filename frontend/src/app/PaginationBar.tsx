@@ -7,6 +7,8 @@ export type PageMeta = {
   total_pages: number
 }
 
+const count = new Intl.NumberFormat()
+
 export default function PaginationBar({
   meta,
   noun,
@@ -29,8 +31,10 @@ export default function PaginationBar({
       }}
     >
       <Typography role="status" variant="body2" color="text.secondary">
-        {meta.total_pages > 1 && `Page ${meta.page} of ${meta.total_pages} · `}
-        {meta.total_count} {meta.total_count === 1 ? noun[0] : noun[1]}
+        {meta.total_pages > 1 &&
+          `Page ${count.format(meta.page)} of ${count.format(meta.total_pages)} · `}
+        {count.format(meta.total_count)}{' '}
+        {meta.total_count === 1 ? noun[0] : noun[1]}
       </Typography>
       {meta.total_pages > 1 && (
         <Stack direction="row" spacing={2}>

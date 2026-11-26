@@ -172,7 +172,7 @@ export function formatMoney(amount: string, currency: string) {
     currency,
     minimumFractionDigits: currencyScale(currency),
     maximumFractionDigits: currencyScale(currency),
-  }).format(Number(amount))
+  }).format(amount as Intl.StringNumericLiteral)
 }
 
 export function formatDate(value: string) {

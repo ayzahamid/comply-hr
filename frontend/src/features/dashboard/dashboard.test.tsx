@@ -71,6 +71,14 @@ afterEach(() => {
 })
 
 describe('workforce dashboard', () => {
+  it('opens as the home page for members with workforce analytics', async () => {
+    mockApi(coordinator, dashboardApi(newOrganization))
+    renderApp('/login')
+    expect(
+      await screen.findByRole('heading', { name: 'Dashboard' }),
+    ).toBeVisible()
+  })
+
   it('shows headcount, distributions, recent employees, and authorized salary totals', async () => {
     mockApi(administrator, dashboardApi(workforce))
     renderApp('/dashboard')

@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -304,6 +306,31 @@ describe('employee directory', () => {
     await user.selectOptions(screen.getByLabelText('Employment type'), '')
     await waitFor(() =>
       expect(employeeRequests(api).at(-1)?.page).toBeUndefined(),
+    )
+  })
+
+  it('keeps earlier filters when several change before the page updates', async () => {
+    const api = employeeApi()
+    mockApi(generalist, api)
+    renderApp('/employees')
+    await screen.findByRole('table', { name: 'Employees' })
+    for (const option of ['Pakistan', 'Engineer'])
+      await screen.findByRole('option', { name: option })
+
+    act(() => {
+      fireEvent.change(screen.getByLabelText('Country'), {
+        target: { value: 'PK' },
+      })
+      fireEvent.change(screen.getByLabelText('Job title'), {
+        target: { value: '11' },
+      })
+    })
+
+    await waitFor(() =>
+      expect(employeeRequests(api).at(-1)).toEqual({
+        country_code: 'PK',
+        job_title_id: '11',
+      }),
     )
   })
 

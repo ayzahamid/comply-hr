@@ -23,9 +23,15 @@ test:
   <<: *local
   database: <%= ENV.fetch("TEST_DATABASE_NAME", "comply_hr_test") %>
 
+# Production reads DATABASE_URL, QUEUE_DATABASE_URL and CACHE_DATABASE_URL when set (Rails merges each
+# into the matching entry below); otherwise the discrete DATABASE_* values. Use direct, non-pooled URLs:
+# migrations take session advisory locks and Strong Migrations sets lock_timeout per session.
+# One pool per process and database. Solid Queue runs as threads inside Puma, so the pool covers
+# Puma threads plus the queue's worker, dispatcher, scheduler and heartbeat threads.
 production:
   primary: &primary_production
     <<: *default
+    pool: <%= ENV.fetch("DATABASE_POOL", 10) %>
     host: <%= ENV["DATABASE_HOST"] %>
     port: <%= ENV.fetch("DATABASE_PORT", 5432) %>
     username: <%= ENV["DATABASE_USERNAME"] %>

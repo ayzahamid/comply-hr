@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { browserPassword, submitLogin } from './login.ts'
 import { emailLink, mailbox } from './mail.ts'
+import { signInAs } from './sessions.ts'
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 
@@ -88,9 +89,8 @@ test('registers, verifies, approves and suspends an organization through the rea
       .toBe(true)
 
     await submitLogin(page, email)
-    await expect(
-      page.getByRole('heading', { name: 'Your account' }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    await page.goto('/workspace')
     await expect(
       page.getByRole('main').getByText('Organization Admin'),
     ).toBeVisible()
@@ -112,10 +112,7 @@ test('registers, verifies, approves and suspends an organization through the rea
 test('redirects a tenant away from the platform screen and denies the platform API', async ({
   page,
 }) => {
-  await submitLogin(page, 'amina@browser.example.test')
-  await expect(
-    page.getByRole('heading', { name: 'Your account' }),
-  ).toBeVisible()
+  await signInAs(page, 'amina@browser.example.test')
   await page.goto('/platform/organizations')
   await expect(page).toHaveURL(/\/workspace$/)
   const response = await page.request.get('/api/v1/platform/organizations')
@@ -132,6 +129,10 @@ test('recovers a password from the delivered link and invalidates the existing b
   try {
     const prior = await signedIn.newPage()
     await submitLogin(prior, recovery)
+    await expect(
+      prior.getByRole('heading', { name: 'Dashboard' }),
+    ).toBeVisible()
+    await prior.goto('/workspace')
     await expect(prior.getByRole('main').getByText('Keira Khan')).toBeVisible()
     await page.goto('/login')
     await page.getByRole('link', { name: 'Forgot password?' }).click()
@@ -159,6 +160,8 @@ test('recovers a password from the delivered link and invalidates the existing b
       'The email address or password is incorrect.',
     )
     await submitLogin(page, recovery, secret)
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    await page.goto('/workspace')
     await expect(page.getByRole('main').getByText('Keira Khan')).toBeVisible()
   } finally {
     await signedIn.close()

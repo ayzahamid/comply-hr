@@ -38,6 +38,7 @@ import {
   type Classification,
   type ClassificationKind,
 } from './api'
+import { visuallyHidden } from '../../app/visuallyHidden'
 
 type Fields = { name: string }
 
@@ -357,7 +358,11 @@ function ClassificationSection({ kind }: { kind: ClassificationKind }) {
                 <TableCell scope="col" align="right">
                   Employees
                 </TableCell>
-                <TableCell scope="col" align="right">
+                <TableCell
+                  scope="col"
+                  align="right"
+                  sx={{ position: 'relative' }}
+                >
                   <Box component="span" sx={visuallyHidden}>
                     Actions
                   </Box>
@@ -436,15 +441,6 @@ function ClassificationSection({ kind }: { kind: ClassificationKind }) {
     </Paper>
   )
 }
-
-const visuallyHidden = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-} as const
 
 export default function ClassificationsPage() {
   return (

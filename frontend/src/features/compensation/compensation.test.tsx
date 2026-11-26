@@ -1,4 +1,11 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { account, json, mockApi, renderApp } from '../../test/app'
 import type { AuthenticatedUser } from '../authentication/api'
@@ -186,6 +193,33 @@ describe('compensation analytics', () => {
     )
     expect(analyticsQueries(api)).toContain('')
     expect(analyticsQueries(api)).toContain('?country_code=PK')
+  })
+
+  it('keeps earlier filters when several change before the page updates', async () => {
+    const api = compensationApi(() => allEmployees)
+    mockApi(analyst, api)
+    renderApp('/compensation')
+    const country = await screen.findByLabelText('Country')
+    const jobTitle = await screen.findByLabelText('Job title')
+    await waitFor(() => {
+      expect(
+        within(country).getByRole('option', { name: 'Pakistan' }),
+      ).toBeTruthy()
+      expect(
+        within(jobTitle).getByRole('option', { name: 'Engineer' }),
+      ).toBeTruthy()
+    })
+
+    act(() => {
+      fireEvent.change(country, { target: { value: 'PK' } })
+      fireEvent.change(jobTitle, { target: { value: '1' } })
+    })
+
+    await waitFor(() =>
+      expect(analyticsQueries(api).at(-1)).toBe(
+        '?country_code=PK&job_title_id=1',
+      ),
+    )
   })
 
   it('shows the distribution as bars and as a table with the same buckets', async () => {

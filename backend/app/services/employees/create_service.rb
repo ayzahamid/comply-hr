@@ -32,7 +32,7 @@ class Employees::CreateService < ApplicationService
 
   # The unique index decides between concurrent creates that both passed the uniqueness validation.
   def save_unique!(employee)
-    employee.transaction(requires_new: true) { employee.save! }
+    employee.transaction(requires_new: true) { employee.save_with_classifications! }
   rescue ActiveRecord::RecordNotUnique
     employee.errors.add(:employee_code, :taken)
     raise ActiveRecord::RecordInvalid, employee

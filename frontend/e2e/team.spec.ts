@@ -1,7 +1,8 @@
-import { expect, test, type Cookie, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { submitLogin } from './login.ts'
 import { backend, emailLink } from './mail.ts'
+import { signInAs } from './sessions.ts'
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 
@@ -25,20 +26,11 @@ async function invite(page: Page, address: string, role: string) {
   await expect(page.getByText(`Invitation sent to ${address}.`)).toBeVisible()
 }
 
-// Reusing one administrator session keeps the suite under the real per-IP sign-in limit.
-let adminCookies: Cookie[] | undefined
-
 async function signInAsAdmin(page: Page) {
-  if (adminCookies) {
-    await page.context().addCookies(adminCookies)
-    await page.goto('/workspace')
-  } else {
-    await submitLogin(page, admin)
-  }
+  await signInAs(page, admin)
   await expect(
     page.getByRole('heading', { name: 'Your account' }),
   ).toBeVisible()
-  adminCookies ??= (await page.context().storageState()).cookies
 }
 
 async function openTeam(page: Page) {
@@ -87,6 +79,8 @@ test('invites an HR Generalist who accepts in a separate browser and signs in wi
     expect((await join.request.get('/api/v1/me')).status()).toBe(401)
 
     await submitLogin(join, invitee, inviteePassword)
+    await expect(join.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    await join.goto('/workspace')
     await expect(
       join.getByRole('main').getByText('HR Generalist'),
     ).toBeVisible()
@@ -160,10 +154,7 @@ test('ends an existing member session on deactivation and requires a fresh sign-
   const memberContext = await browser.newContext({ baseURL })
   try {
     const member = await memberContext.newPage()
-    await submitLogin(member, 'generalist@browser.example.test')
-    await expect(
-      member.getByRole('heading', { name: 'Your account' }),
-    ).toBeVisible()
+    await signInAs(member, 'generalist@browser.example.test')
 
     await openTeam(page)
     await page.getByRole('textbox', { name: 'Search members' }).fill('Noor')
@@ -183,7 +174,7 @@ test('ends an existing member session on deactivation and requires a fresh sign-
     expect((await member.request.get('/api/v1/me')).status()).toBe(401)
     await submitLogin(member, 'generalist@browser.example.test')
     await expect(
-      member.getByRole('heading', { name: 'Your account' }),
+      member.getByRole('heading', { name: 'Dashboard' }),
     ).toBeVisible()
   } finally {
     await memberContext.close()
@@ -195,10 +186,7 @@ test('denies team administration to HR users and hides foreign tenant members', 
   browser,
   baseURL,
 }) => {
-  await submitLogin(page, 'amina@browser.example.test')
-  await expect(
-    page.getByRole('heading', { name: 'Your account' }),
-  ).toBeVisible()
+  await signInAs(page, 'amina@browser.example.test')
   await expect(page.getByRole('link', { name: 'Team' })).toHaveCount(0)
   await page.goto('/team')
   await expect(page).toHaveURL(/\/workspace$/)
@@ -254,10 +242,7 @@ test('creates a custom role, assigns it, and applies its grants on the next requ
   const memberContext = await browser.newContext({ baseURL })
   try {
     const member = await memberContext.newPage()
-    await submitLogin(member, 'generalist@browser.example.test')
-    await expect(
-      member.getByRole('heading', { name: 'Your account' }),
-    ).toBeVisible()
+    await signInAs(member, 'generalist@browser.example.test')
 
     await signInAsAdmin(page)
     await page.getByRole('link', { name: 'Roles' }).click()
@@ -308,10 +293,7 @@ test('denies and restores an individual permission through the real backend', as
   const memberContext = await browser.newContext({ baseURL })
   try {
     const member = await memberContext.newPage()
-    await submitLogin(member, 'amina@browser.example.test')
-    await expect(
-      member.getByRole('heading', { name: 'Your account' }),
-    ).toBeVisible()
+    await signInAs(member, 'amina@browser.example.test')
     const original = await permissionsOf(member)
     expect(original).toContain('employees.update_general')
 

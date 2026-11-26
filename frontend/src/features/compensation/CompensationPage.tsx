@@ -1,6 +1,6 @@
 import { Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import RequestError from '../../app/RequestError'
 import type { AuthenticatedUser } from '../authentication/api'
@@ -199,6 +199,10 @@ export default function CompensationPage({
   user: AuthenticatedUser
 }) {
   const [params, setParams] = useSearchParams()
+  const pending = useRef<URLSearchParams | null>(null)
+  useEffect(() => {
+    pending.current = null
+  }, [params])
   const filters = Object.fromEntries(
     filterNames.map((name) => [name, params.get(name) ?? '']),
   ) as CompensationFilters
@@ -237,16 +241,25 @@ export default function CompensationPage({
     )?.[1] ?? 'All employment statuses'
 
   function change(name: FilterName, value: string) {
+    // Router updates commit later, so build on the newest pending params, not this render's.
+    const latest = pending.current ?? params
     const next = new URLSearchParams()
     for (const key of filterNames) {
-      const current = key === name ? value : filters[key]
+      const current = key === name ? value : (latest.get(key) ?? '')
       if (current) next.set(key, current)
     }
+    pending.current = next
     setParams(next, { replace: true })
   }
 
   const clear = (
-    <Button variant="outlined" onClick={() => setParams({}, { replace: true })}>
+    <Button
+      variant="outlined"
+      onClick={() => {
+        pending.current = new URLSearchParams()
+        setParams({}, { replace: true })
+      }}
+    >
       Clear filters
     </Button>
   )

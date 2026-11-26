@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { submitLogin } from './login.ts'
+import { signInAs } from './sessions.ts'
 
 async function saveIndustry(page: Page, industry: string) {
   await page.getByLabel('Industry').fill(industry)
@@ -10,7 +10,7 @@ async function saveIndustry(page: Page, industry: string) {
 test('updates organization settings through the real backend', async ({
   page,
 }) => {
-  await submitLogin(page, 'admin@browser.example.test')
+  await signInAs(page, 'admin@browser.example.test')
   await page.getByRole('link', { name: 'Settings' }).click()
   await expect(
     page.getByRole('heading', { name: 'Organization settings' }),

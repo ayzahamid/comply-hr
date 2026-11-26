@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Link as RouterLink,
   useLocation,
@@ -49,6 +49,7 @@ import {
 import DeleteEmployeeDialog from './DeleteEmployeeDialog'
 import EmployeeStatusChip from './EmployeeStatusChip'
 import { useEmployeeOptions } from './form'
+import { visuallyHidden } from '../../app/visuallyHidden'
 
 type ViewState = Omit<EmployeeQuery, 'q'>
 
@@ -102,15 +103,6 @@ const stickyName = {
   borderRightColor: 'divider',
 } as const
 
-const visuallyHidden = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-} as const
-
 function FacetSelect({
   id,
   label,
@@ -149,6 +141,10 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
+  const pending = useRef<URLSearchParams | null>(null)
+  useEffect(() => {
+    pending.current = null
+  }, [params])
   const state = readState(params, canSalary)
   const serialized = writeState(state).toString()
   const [search, setSearch] = useState('')
@@ -178,7 +174,11 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
 
   function update(changes: ViewState) {
     setNotice('')
-    setParams(writeState({ ...state, page: undefined, ...changes }))
+    // Router updates commit later, so build on the newest pending params, not this render's.
+    const base = pending.current ? readState(pending.current, canSalary) : state
+    const next = writeState({ ...base, page: undefined, ...changes })
+    pending.current = next
+    setParams(next)
   }
 
   function sortBy(key: SortKey) {
@@ -268,6 +268,7 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
                 xs: 'minmax(0, 1fr) auto',
                 sm: 'minmax(0, 420px) auto',
               },
+              justifyContent: 'start',
               gap: 3,
               alignItems: 'center',
             }}
@@ -474,7 +475,11 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
                       {sortHeader('salary', 'Salary')}
                     </TableCell>
                   )}
-                  <TableCell scope="col" align="right">
+                  <TableCell
+                    scope="col"
+                    align="right"
+                    sx={{ position: 'relative' }}
+                  >
                     <Box component="span" sx={visuallyHidden}>
                       Actions
                     </Box>

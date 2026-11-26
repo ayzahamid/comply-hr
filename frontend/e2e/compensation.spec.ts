@@ -1,5 +1,5 @@
-import { expect, test, type Cookie, type Page } from '@playwright/test'
-import { submitLogin } from './login.ts'
+import { expect, test, type Page } from '@playwright/test'
+import { signInAs } from './sessions.ts'
 
 // Values come from the Cedar Works analytics fixture in backend/script/e2e_fixtures.rb.
 const ANALYST_EMAIL = 'foreign-admin@browser.example.test'
@@ -23,22 +23,8 @@ const JOB_TITLE_IN_COUNTRY = {
   average: '$66,166.83',
 }
 
-// Reusing one session per account keeps the suite under the real per-IP sign-in limit.
-const sessions = new Map<string, Cookie[]>()
-
 async function signIn(page: Page, address: string) {
-  const cookies = sessions.get(address)
-  if (cookies) {
-    await page.context().addCookies(cookies)
-    await page.goto('/workspace')
-  } else {
-    await submitLogin(page, address)
-  }
-  await expect(
-    page.getByRole('heading', { name: 'Your account' }),
-  ).toBeVisible()
-  if (!cookies)
-    sessions.set(address, (await page.context().storageState()).cookies)
+  await signInAs(page, address)
 }
 
 function navigation(page: Page) {
@@ -62,7 +48,7 @@ test('reports minimum, maximum, and average salary for a country', async ({
   page,
 }) => {
   await openCompensation(page)
-  await page.getByLabel('Country').selectOption(COUNTRY.code)
+  await page.getByLabel('Country', { exact: true }).selectOption(COUNTRY.code)
 
   await expect(page).toHaveURL(new RegExp(`country_code=${COUNTRY.code}`))
   await expect(metric(page, 'Employees')).toContainText(COUNTRY.employeeCount)
@@ -76,10 +62,10 @@ test('reports the average salary for a job title within a country', async ({
 }) => {
   await openCompensation(page)
   await page
-    .getByLabel('Country')
+    .getByLabel('Country', { exact: true })
     .selectOption(JOB_TITLE_IN_COUNTRY.countryCode)
   await page
-    .getByLabel('Job title')
+    .getByLabel('Job title', { exact: true })
     .selectOption({ label: JOB_TITLE_IN_COUNTRY.jobTitle })
 
   await expect(

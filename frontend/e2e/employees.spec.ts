@@ -1,5 +1,5 @@
-import { expect, test, type Cookie, type Page } from '@playwright/test'
-import { submitLogin } from './login.ts'
+import { expect, test, type Page } from '@playwright/test'
+import { signInAs } from './sessions.ts'
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 
@@ -19,20 +19,8 @@ type EmployeeInput = {
   annual_gross_base_salary: string
 }
 
-// Reusing one administrator session keeps the suite under the real per-IP sign-in limit.
-let adminCookies: Cookie[] | undefined
-
 async function signInAsAdmin(page: Page) {
-  if (adminCookies) {
-    await page.context().addCookies(adminCookies)
-    await page.goto('/workspace')
-  } else {
-    await submitLogin(page, admin)
-  }
-  await expect(
-    page.getByRole('heading', { name: 'Your account' }),
-  ).toBeVisible()
-  adminCookies ??= (await page.context().storageState()).cookies
+  await signInAs(page, admin)
 }
 
 async function csrf(page: Page) {
@@ -294,10 +282,7 @@ test('shows a coordinator the directory and details without any salary data', as
   const context = await browser.newContext({ baseURL })
   try {
     const member = await context.newPage()
-    await submitLogin(member, coordinator)
-    await expect(
-      member.getByRole('heading', { name: 'Your account' }),
-    ).toBeVisible()
+    await signInAs(member, coordinator)
     const navigation = member.getByRole('navigation', {
       name: 'Organization navigation',
     })
@@ -341,5 +326,26 @@ test('shows a coordinator the directory and details without any salary data', as
     await expect(member).toHaveURL(/\/workspace$/)
   } finally {
     await context.close()
+  }
+})
+
+test('keeps the directory and classifications within the viewport on desktop and mobile', async ({
+  page,
+}) => {
+  // Cedar Works has fixture employees and classifications, so every table renders rows.
+  await signInAs(page, 'foreign-admin@browser.example.test')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const path of ['/employees', '/classifications']) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect
+        .poll(() =>
+          page.evaluate<number>(
+            'document.documentElement.scrollWidth - window.innerWidth',
+          ),
+        )
+        .toBe(0)
+    }
   }
 })

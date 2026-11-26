@@ -145,7 +145,11 @@ export default function App() {
 
   const user = session.data
   const canAccessPlatform = hasPermission(user, 'platform.organizations.read')
-  const home = canAccessPlatform ? '/platform/organizations' : '/workspace'
+  const home = canAccessPlatform
+    ? '/platform/organizations'
+    : hasPermission(user, 'analytics.workforce.read')
+      ? '/dashboard'
+      : '/workspace'
   return (
     <Suspense
       fallback={
