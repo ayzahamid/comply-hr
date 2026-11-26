@@ -1,0 +1,19 @@
+#!/bin/bash -e
+
+# Use jemalloc to reduce Ruby memory fragmentation.
+if [ -z "${LD_PRELOAD+x}" ]; then
+  LD_PRELOAD=$(find /usr/lib -name libjemalloc.so.2 -print -quit)
+  export LD_PRELOAD
+fi
+
+# Platforms such as Render and Fly route traffic to $PORT. Thruster listens there and starts Puma
+# on TARGET_PORT (default 3000), so PORT must not be 3000.
+export HTTP_PORT="${HTTP_PORT:-${PORT:-80}}"
+
+# Create or migrate the primary, queue and cache databases before the web server starts.
+# A separate worker service (bin/jobs) never runs this; set SKIP_DB_PREPARE=1 to opt out.
+if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ] && [ "${SKIP_DB_PREPARE:-0}" != "1" ]; then
+  ./bin/rails db:prepare
+fi
+
+exec "${@}"

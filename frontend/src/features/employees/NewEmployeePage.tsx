@@ -8,7 +8,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
@@ -19,12 +19,7 @@ import RequestError from '../../app/RequestError'
 import type { AuthenticatedUser } from '../authentication/api'
 import LabeledField from '../authentication/LabeledField'
 import { hasPermission } from '../authentication/permissions'
-import {
-  createEmployee,
-  employeeKey,
-  employeesKey,
-  reportingCurrency,
-} from './api'
+import { createEmployee, employeeKey, refreshWorkforceData } from './api'
 import { GeneralFields, SalaryField } from './EmployeeFields'
 import {
   applyServerErrors,
@@ -89,11 +84,7 @@ function CreateForm({
         annual_gross_base_salary: values.annual_gross_base_salary,
       })
       client.setQueryData(employeeKey(String(employee.id)), employee)
-      void client.invalidateQueries({
-        queryKey: employeesKey,
-        predicate: (query) => query.queryKey[1] !== 'detail',
-      })
-      void client.invalidateQueries({ queryKey: ['classifications'] })
+      refreshWorkforceData(client)
       navigate(`/employees/${employee.id}`, {
         state: { notice: 'Employee added.' },
       })
@@ -164,19 +155,16 @@ function CreateForm({
 }
 
 export default function NewEmployeePage({ user }: { user: AuthenticatedUser }) {
-  const canReadOrganization = hasPermission(user, 'organization.read')
+  const currency =
+    user.account_scope === 'organization'
+      ? user.organization.reporting_currency
+      : null
   const options = useEmployeeOptions()
-  const currency = useQuery({
-    queryKey: [...employeesKey, 'currency', { canReadOrganization }],
-    queryFn: ({ signal }) => reportingCurrency(canReadOrganization, signal),
-    retry: false,
-  })
   const failed =
     options.countries.error ??
     options.jobTitles.error ??
     options.departments.error
   const loading =
-    currency.isPending ||
     options.countries.isPending ||
     options.jobTitles.isPending ||
     options.departments.isPending
@@ -220,7 +208,7 @@ export default function NewEmployeePage({ user }: { user: AuthenticatedUser }) {
           )}
         </Alert>
       ) : (
-        <CreateForm currency={currency.data ?? null} options={options} />
+        <CreateForm currency={currency} options={options} />
       )}
     </Stack>
   )

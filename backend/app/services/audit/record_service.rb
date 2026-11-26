@@ -39,6 +39,10 @@ class Audit::RecordService < ApplicationService
       resource.is_a?(User) && values == { before: "pending_verification", after: "active" }
     when "users.platform_admin_provisioned"
       resource.is_a?(User) && resource.account_platform? && values == { after: "active" }
+    when "users.demo_provisioned"
+      resource.is_a?(User) && resource.account_organization? &&
+        resource.email_address.end_with?("@#{Demo::Catalog::EMAIL_DOMAIN}") &&
+        values == { role_id: resource.role_id, after: "active" }
     when "users.password_reset"
       resource.is_a?(User) && values.empty?
     when "users.deactivated"

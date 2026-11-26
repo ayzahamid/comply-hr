@@ -11,7 +11,13 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ApiError } from '../../app/api'
-import { deleteEmployee, employeeKey, employeesKey, type Employee } from './api'
+import {
+  deleteEmployee,
+  employeeKey,
+  employeesKey,
+  refreshWorkforceData,
+  type Employee,
+} from './api'
 
 export default function DeleteEmployeeDialog({
   employee,
@@ -36,11 +42,7 @@ export default function DeleteEmployeeDialog({
         queryKey: employeeKey(String(employee.id)),
         exact: true,
       })
-      void client.invalidateQueries({
-        queryKey: employeesKey,
-        predicate: (query) => query.queryKey[1] !== 'detail',
-      })
-      void client.invalidateQueries({ queryKey: ['classifications'] })
+      refreshWorkforceData(client)
       onDeleted(`${employee.full_name} was deleted.`)
     } catch (cause) {
       if (cause instanceof ApiError && cause.permissionDenied) {

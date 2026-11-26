@@ -1,5 +1,8 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { mutate, readData, request } from '../../app/api'
 import type { PageMeta } from '../../app/PaginationBar'
+import { compensationKey } from '../compensation/api'
+import { workforceKey } from '../dashboard/api'
 
 type NamedRecord = { id: number; name: string }
 
@@ -148,20 +151,16 @@ export async function deleteEmployee(id: number) {
   await mutate('/employees/' + String(id), 'DELETE')
 }
 
-// The contract has no currency source for members without organization.read,
-// so fall back to the currency carried by an authorized employee list.
-export async function reportingCurrency(
-  canReadOrganization: boolean,
-  signal: AbortSignal,
-) {
-  if (canReadOrganization) {
-    const organization = await readData<{ reporting_currency: string }>(
-      await request('/organization', { signal }),
-    )
-    return organization.reporting_currency
-  }
-  const { data, meta } = await listEmployees({}, signal)
-  return meta.currency ?? data[0]?.currency ?? null
+// Employee and classification writes change directory rows, classification
+// counts and every analytics figure, so open pages refetch all of them.
+export function refreshWorkforceData(client: QueryClient) {
+  void client.invalidateQueries({
+    queryKey: employeesKey,
+    predicate: (query) => query.queryKey[1] !== 'detail',
+  })
+  void client.invalidateQueries({ queryKey: ['classifications'] })
+  void client.invalidateQueries({ queryKey: compensationKey })
+  void client.invalidateQueries({ queryKey: workforceKey })
 }
 
 export const currencyScale = (currency: string | null | undefined) =>

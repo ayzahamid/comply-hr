@@ -44,5 +44,8 @@ module Backend
 
     # Don't generate system test files.
     config.generators.system_tests = nil
+
+    # Production images keep the Vite entry point outside public/ so it never receives asset caching.
+    config.x.spa_index_path = Rails.root.join("spa/index.html")
   end
 end

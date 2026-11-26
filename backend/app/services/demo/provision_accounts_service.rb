@@ -37,6 +37,8 @@ class Demo::ProvisionAccountsService < ApplicationService
     user.update!(role: role, status: "active", verified_at: user.verified_at || Time.current,
       password: password, password_confirmation: password)
     Authentication::RevokeSessionsService.call(scope: user.sessions) unless created
+    Audit::RecordService.call(action: "users.demo_provisioned", resource: user, organization: organization,
+      metadata: { role_id: role.id, after: "active" })
     { email_address: email_address, role: role.name, result: created ? :created : :updated }
   end
 end

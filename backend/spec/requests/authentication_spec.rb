@@ -30,6 +30,7 @@ RSpec.describe "Authentication API", type: :request do
   end
 
   it "signs in, rotates CSRF state and exposes only explicit identity fields" do
+    user.organization.update!(reporting_currency: "JPY")
     old_token = token
     sign_in(csrf: old_token)
     expect(response).to have_http_status(:created)
@@ -38,7 +39,8 @@ RSpec.describe "Authentication API", type: :request do
     expect(data.keys).to contain_exactly(
       "id", "first_name", "last_name", "email_address", "account_scope", "organization", "role", "permissions", "platform_permissions"
     )
-    expect(data.fetch("organization")).to eq("id" => user.organization_id, "name" => user.organization.name)
+    expect(data.fetch("organization")).to eq("id" => user.organization_id, "name" => user.organization.name,
+      "reporting_currency" => "JPY")
     expect(data).to include("role" => nil, "permissions" => [])
 
     get "/api/v1/me"

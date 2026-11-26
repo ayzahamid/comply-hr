@@ -42,6 +42,7 @@ when "seed"
       email => [ "Amina", organizations.fetch("active"), "active", "hr_coordinator" ],
       "admin@browser.example.test" => [ "Mira", organizations.fetch("active"), "active", Role::ADMIN_KEY ],
       "foreign-admin@browser.example.test" => [ "Uma", organizations.fetch("foreign"), "active", Role::ADMIN_KEY ],
+      "foreign-coordinator@browser.example.test" => [ "Cyrus", organizations.fetch("foreign"), "active", "hr_coordinator" ],
       "generalist@browser.example.test" => [ "Noor", organizations.fetch("active"), "active", "hr_generalist" ],
       recovery_email => [ "Keira", organizations.fetch("active"), "active", "hr_coordinator" ],
       "inactive@browser.example.test" => [ "Inactive", organizations.fetch("active"), "inactive" ],
@@ -63,6 +64,39 @@ when "seed"
         tenant.roles.find_by!(system_key: system_key).permissions = Permission.where(key: keys)
       end
     end
+
+    # Employee directory fixture. Harbor Works starts every run with no employees or classifications and an unlocked
+    # USD currency, so the browser journeys assert only on the records they create.
+    harbor = organizations.fetch("active")
+    harbor.employees.find_each(&:destroy!)
+    harbor.job_titles.find_each(&:destroy!)
+    harbor.departments.find_each(&:destroy!)
+    harbor.update!(reporting_currency: "USD", reporting_currency_locked_at: nil)
+
+    # Compensation analytics fixture. Cedar Works holds exactly these employees, so the browser spec can assert
+    # exact results. Harbor Works stays untouched for the employee directory specs.
+    cedar = organizations.fetch("foreign")
+    cedar.update!(reporting_currency: "USD")
+    analytics_employees = [
+      [ "CEDAR-001", "Ayesha", "Raza", "PK", "Software Engineer", "Engineering", "full_time", "active", "60000.00" ],
+      [ "CEDAR-002", "Bilal", "Shah", "PK", "Software Engineer", "Engineering", "full_time", "active", "70000.00" ],
+      [ "CEDAR-003", "Hina", "Iqbal", "PK", "Software Engineer", "Engineering", "part_time", "active", "68500.50" ],
+      [ "CEDAR-004", "Omar", "Farooq", "PK", "Data Analyst", "Operations", "full_time", "active", "45000.00" ],
+      [ "CEDAR-005", "Sana", "Javed", "PK", "Data Analyst", "Operations", "full_time", "inactive", "50000.00" ],
+      [ "CEDAR-006", "Ella", "Hughes", "GB", "Software Engineer", "Engineering", "full_time", "active", "95000.00" ],
+      [ "CEDAR-007", "Tom", "Reid", "GB", "Data Analyst", "Operations", "contractor", "active", "65000.00" ]
+    ]
+    cedar.employees.where.not(employee_code: analytics_employees.map(&:first)).destroy_all
+    titles = analytics_employees.map { |row| row[4] }.uniq.to_h { |name| [ name, cedar.job_titles.find_or_create_by!(name: name) ] }
+    departments = analytics_employees.map { |row| row[5] }.uniq
+      .to_h { |name| [ name, cedar.departments.find_or_create_by!(name: name) ] }
+    analytics_employees.each do |code, first_name, last_name, country_code, title, department, type, status, salary|
+      cedar.employees.find_or_initialize_by(employee_code: code).update!(first_name: first_name, last_name: last_name,
+        work_email: nil, country_code: country_code, job_title: titles.fetch(title),
+        department: departments.fetch(department), employment_type: type, employment_status: status,
+        hire_date: nil, annual_gross_base_salary: salary)
+    end
+    Organizations::LockReportingCurrencyService.call(organization: cedar)
   end
   [ registration_email, recovery_email, *invitee_emails ].each do |address|
     path = Rails.root.join("tmp/e2e-mail", address)

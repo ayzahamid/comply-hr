@@ -112,13 +112,20 @@ describe('classification management', () => {
       }
     })
     mockApi(administrator, api)
-    const { user } = renderApp('/classifications')
+    const { user, client } = renderApp('/classifications')
+    client.setQueryData(['analytics', 'compensation', {}], {})
+    client.setQueryData(['analytics', 'workforce'], {})
     const field = await screen.findByLabelText('New department name')
     await user.click(screen.getByRole('button', { name: 'Add department' }))
     expect(await screen.findByText('Enter a department name.')).toBeVisible()
     await user.type(field, '  Finance ')
     await user.click(screen.getByRole('button', { name: 'Add department' }))
     expect(await screen.findByText('Department added.')).toBeVisible()
+    for (const key of [
+      ['analytics', 'compensation', {}],
+      ['analytics', 'workforce'],
+    ])
+      expect(client.getQueryState(key)?.isInvalidated).toBe(true)
     const post = api.mock.calls.find(
       ([path, init]) =>
         path === '/api/v1/departments' && init?.method === 'POST',

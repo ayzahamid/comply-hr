@@ -30,6 +30,17 @@ Rails.application.routes.draw do
       get "users/:id/permissions", to: "user_access#show_permissions"
       patch "users/:id/permissions", to: "user_access#update_permissions"
 
+      # Employee management: classifications and employees.
+      resources :departments, only: %i[ index create update destroy ]
+      resources :job_titles, only: %i[ index create update destroy ]
+      resources :employees, only: %i[ index show create update destroy ] do
+        patch :compensation, on: :member, action: :update_compensation
+      end
+
+      # Analytics and dashboard reports.
+      get "analytics/compensation", to: "compensation_analytics#show"
+      get "dashboard/workforce", to: "workforce_dashboards#show"
+
       namespace :platform do
         resources :organizations, only: %i[ index show ] do
           post :approve, on: :member
@@ -47,4 +58,11 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   # root "posts#index"
+
+  # Same-origin React fallback. Keep this block last so every API and health route matches first.
+  match "api/*path", to: "api/v1/route_not_found#show", via: :all, format: false
+  constraints(->(request) { request.format.html? }) do
+    root "spa#show", as: :spa_root
+    get "*path", to: "spa#show", as: :spa
+  end
 end

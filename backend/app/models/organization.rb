@@ -39,6 +39,12 @@ class Organization < ApplicationRecord
     ZERO_DECIMAL_CURRENCIES.include?(reporting_currency) ? 0 : 2
   end
 
+  # API money strings: rounded half-up once to the currency scale, without passing through a float.
+  def format_money(amount)
+    whole, fraction = amount.round(currency_scale, BigDecimal::ROUND_HALF_UP).to_s("F").split(".")
+    currency_scale.zero? ? whole : "#{whole}.#{fraction.to_s.ljust(currency_scale, '0')}"
+  end
+
   def normalize_friendly_id(value)
     super(value.to_s.tr("_", " ")).delete_suffix("-")
   end

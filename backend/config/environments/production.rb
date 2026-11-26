@@ -3,6 +3,9 @@ require "active_support/core_ext/integer/time"
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # The public hostname (no scheme or port) that serves both the React app and the API.
+  app_host = ENV.fetch("APP_HOST") { raise "Set APP_HOST to the public hostname before starting production." }
+
   # Code is not reloaded between requests.
   config.enable_reloading = false
 
@@ -57,7 +60,7 @@ Rails.application.configure do
   # Resend is the intended provider; all production SMTP values remain environment-driven.
   config.action_mailer.delivery_method = :smtp
   config.action_mailer.default_url_options = {
-    host: ENV.fetch("APP_HOST", "example.com"),
+    host: app_host,
     protocol: ENV.fetch("APP_PROTOCOL", "https")
   }
   config.action_mailer.smtp_settings = {
@@ -66,7 +69,9 @@ Rails.application.configure do
     user_name: ENV.fetch("SMTP_USERNAME", "resend"),
     password: ENV["SMTP_PASSWORD"],
     authentication: :plain,
-    enable_starttls_auto: true
+    enable_starttls_auto: true,
+    open_timeout: 5,
+    read_timeout: 10
   }
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
@@ -79,12 +84,23 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # The React build loads only same-origin scripts. MUI and Emotion insert runtime <style> elements.
+  config.content_security_policy do |policy|
+    policy.default_src :self
+    policy.base_uri :self
+    policy.connect_src :self
+    policy.font_src :self, :data
+    policy.form_action :self
+    policy.frame_ancestors :none
+    policy.img_src :self, :data
+    policy.object_src :none
+    policy.script_src :self
+    policy.style_src :self, :unsafe_inline
+  end
+
+  # Enable DNS rebinding protection and other `Host` header attacks. Only the public hostname is accepted.
+  config.hosts = [ app_host ]
+
+  # Platform health checks reach the container directly, so skip host checks for /up only.
+  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end

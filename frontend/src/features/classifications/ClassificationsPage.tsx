@@ -25,6 +25,7 @@ import { ApiError } from '../../app/api'
 import { zodResolver } from '../../app/forms'
 import RequestError from '../../app/RequestError'
 import LabeledField from '../authentication/LabeledField'
+import { refreshWorkforceData } from '../employees/api'
 import {
   classificationKey,
   classificationKinds,
@@ -245,9 +246,8 @@ function ClassificationSection({ kind }: { kind: ClassificationKind }) {
 
   function changed(message: string) {
     setNotice(message)
-    void client.invalidateQueries({ queryKey: classificationKey(kind) })
-    // Employee rows embed classification names.
-    void client.invalidateQueries({ queryKey: ['employees'] })
+    // Employee rows and analytics embed classification names.
+    refreshWorkforceData(client)
   }
 
   async function add({ name }: Fields) {

@@ -76,6 +76,28 @@ RSpec.describe "Demo provisioning" do
       expect(organization.users.count).to eq(3)
     end
 
+    it "audits each provisioned account with its granted role and no credentials" do
+      described_class.call(organization: organization, password: password)
+      described_class.call(organization: organization, password: "rotated-demo-password-02")
+
+      events = AuditLog.where(action: "users.demo_provisioned").order(:id)
+      users = organization.users.order(:id).to_a
+      expect(events.map { |event| [ event.organization_id, event.actor_id, event.resource_id, event.metadata ] })
+        .to eq((users * 2).map { |user| [ organization.id, nil, user.id, { "role_id" => user.role_id, "after" => "active" } ] })
+      expect(events.to_json).not_to include("password")
+
+      record = ->(user, metadata) do
+        Audit::RecordService.call(action: "users.demo_provisioned", resource: user, organization: user.organization,
+          metadata: metadata)
+      end
+      outsider = create(:user)
+      expect { record.call(outsider, { role_id: outsider.role_id, after: "active" }) }.to raise_error(ArgumentError)
+      expect { record.call(users.first, { role_id: users.first.role_id, after: "inactive" }) }.to raise_error(ArgumentError)
+      expect { record.call(users.first, { role_id: users.second.role_id, after: "active" }) }.to raise_error(ArgumentError)
+      expect { record.call(users.first, { role_id: users.first.role_id, after: "active", password: "x" }) }
+        .to raise_error(ArgumentError)
+    end
+
     it "refuses identities owned elsewhere and invalid passwords without partial writes" do
       create(:user, email_address: "coordinator@complyhr-demo.example")
 

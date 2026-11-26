@@ -14,7 +14,7 @@ describe('effective permission checks', () => {
     const user = {
       ...identity,
       account_scope: 'organization',
-      organization: { id: 1, name: 'Harbor Works' },
+      organization: { id: 1, name: 'Harbor Works', reporting_currency: 'USD' },
       role: { id: 3, name: 'People reporting' },
       permissions: ['employees.read'],
       platform_permissions: [],
@@ -28,7 +28,7 @@ describe('effective permission checks', () => {
     const unassigned = {
       ...identity,
       account_scope: 'organization',
-      organization: { id: 1, name: 'Harbor Works' },
+      organization: { id: 1, name: 'Harbor Works', reporting_currency: 'USD' },
       role: null,
       permissions: [],
       platform_permissions: [],

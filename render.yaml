@@ -1,0 +1,102 @@
+# Render Blueprint for ComplyHR: one Docker web service (React + Rails on one HTTPS origin) and one
+# managed PostgreSQL instance holding the primary, Solid Queue and Solid Cache databases.
+#
+# Values marked `sync: false` are prompted for in the Render dashboard when the Blueprint is created.
+# Never commit real values. Plans and region are placeholders for the owner to confirm before applying.
+
+envVarGroups:
+  - name: complyhr-shared
+    envVars:
+      # Signs and encrypts cookies. Generated once by Render and shared by web and any worker.
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      # Public hostname only, for example complyhr.onrender.com or hr.example.com.
+      - key: APP_HOST
+        sync: false
+      # Exact public HTTPS origin used in email links, for example https://complyhr.onrender.com.
+      - key: APP_FRONTEND_URL
+        sync: false
+      # Verified Resend sender, for example "ComplyHR <no-reply@mail.example.com>".
+      - key: MAILER_FROM
+        sync: false
+      - key: SMTP_ADDRESS
+        value: smtp.resend.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        value: resend
+      # Resend API key with sending access only.
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: CACHE_DATABASE_NAME
+        value: complyhr_production_cache
+      - key: QUEUE_DATABASE_NAME
+        value: complyhr_production_queue
+
+databases:
+  - name: complyhr-postgres
+    databaseName: complyhr_production
+    user: complyhr
+    plan: basic-256mb
+    region: oregon
+    postgresMajorVersion: "16"
+    # No public access; the web service connects over Render's private network.
+    ipAllowList: []
+
+services:
+  - type: web
+    name: complyhr
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /up
+    envVars:
+      - fromGroup: complyhr-shared
+      # Run the Solid Queue supervisor inside Puma (one instance). Remove this and enable the worker
+      # below to run jobs in a separate service.
+      - key: SOLID_QUEUE_IN_PUMA
+        value: "true"
+      - key: DATABASE_HOST
+        fromDatabase:
+          name: complyhr-postgres
+          property: host
+      - key: DATABASE_PORT
+        fromDatabase:
+          name: complyhr-postgres
+          property: port
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: complyhr-postgres
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: complyhr-postgres
+          property: password
+      - key: DATABASE_NAME
+        fromDatabase:
+          name: complyhr-postgres
+          property: database
+
+  # Optional dedicated Solid Queue worker (an extra paid instance). It does not run db:prepare.
+  # - type: worker
+  #   name: complyhr-jobs
+  #   runtime: docker
+  #   plan: starter
+  #   region: oregon
+  #   dockerfilePath: ./Dockerfile
+  #   dockerContext: .
+  #   dockerCommand: ./bin/jobs
+  #   envVars:
+  #     - fromGroup: complyhr-shared
+  #     - key: DATABASE_HOST
+  #       fromDatabase: { name: complyhr-postgres, property: host }
+  #     - key: DATABASE_PORT
+  #       fromDatabase: { name: complyhr-postgres, property: port }
+  #     - key: DATABASE_USERNAME
+  #       fromDatabase: { name: complyhr-postgres, property: user }
+  #     - key: DATABASE_PASSWORD
+  #       fromDatabase: { name: complyhr-postgres, property: password }
+  #     - key: DATABASE_NAME
+  #       fromDatabase: { name: complyhr-postgres, property: database }

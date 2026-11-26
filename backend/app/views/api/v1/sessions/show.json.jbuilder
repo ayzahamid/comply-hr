@@ -7,7 +7,7 @@ json.data do
   json.extract! @user, :id, :first_name, :last_name, :email_address, :account_scope
   if organization
     json.organization do
-      json.extract! organization, :id, :name
+      json.extract! organization, :id, :name, :reporting_currency
     end
   else
     json.organization nil

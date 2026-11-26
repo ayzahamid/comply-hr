@@ -128,6 +128,18 @@ RSpec.describe Organization, type: :model do
     end
   end
 
+  it "formats money as an exact decimal string at the reporting currency scale" do
+    organization = build(:organization, reporting_currency: "USD")
+
+    expect(organization.format_money(BigDecimal("999999999999.99"))).to eq("999999999999.99")
+    expect(organization.format_money(BigDecimal("85000.5"))).to eq("85000.50")
+    expect(organization.format_money(BigDecimal("0.005"))).to eq("0.01")
+    expect(organization.format_money(BigDecimal("12"))).to eq("12.00")
+    organization.reporting_currency = "JPY"
+    expect(organization.format_money(BigDecimal("8500000"))).to eq("8500000")
+    expect(organization.format_money(BigDecimal("2.5"))).to eq("3")
+  end
+
   it "rejects a valid currency code outside the supported list" do
     organization = build(:organization, reporting_currency: "CAD")
 

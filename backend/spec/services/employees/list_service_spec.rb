@@ -30,11 +30,11 @@ RSpec.describe Employees::ListService, type: :service do
   end
 
   def list(context = generalist, **params)
-    described_class.call(scope: Employee.where(organization_id: organization.id), context: context, params: params.stringify_keys)
+    described_class.call(scope: Employee.where(organization_id: organization.id), context: context, filters: params.stringify_keys)
   end
 
   def ids(context = generalist, **params)
-    list(context, **params).fetch(:rows).map(&:id)
+    list(context, **params).records.map(&:id)
   end
 
   def expect_invalid(**params)
@@ -44,9 +44,9 @@ RSpec.describe Employees::ListService, type: :service do
   it "lists the tenant's employees by first name, last name, and ID with classifications preloaded" do
     result = list
 
-    expect(result.fetch(:rows).map(&:id)).to eq([ adam.id, adam_twin.id, sara.id ])
-    expect(result.fetch(:meta)).to eq(page: 1, per_page: 25, total_count: 3, total_pages: 1)
-    expect(result.fetch(:rows)).to all(satisfy { |row| row.association(:job_title).loaded? && row.association(:department).loaded? })
+    expect(result.records.map(&:id)).to eq([ adam.id, adam_twin.id, sara.id ])
+    expect([ result.page, result.per_page, result.total_count, result.total_pages ]).to eq([ 1, 25, 3, 1 ])
+    expect(result.records).to all(satisfy { |row| row.association(:job_title).loaded? && row.association(:department).loaded? })
   end
 
   it "runs a fixed number of queries however many rows it returns" do
@@ -55,7 +55,7 @@ RSpec.describe Employees::ListService, type: :service do
     queries = []
     callback = ->(*, payload) { queries << payload[:sql] unless payload[:name] == "SCHEMA" }
 
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { list.fetch(:rows).each(&:job_title) }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { list.records.each(&:job_title) }
 
     expect(queries.size).to eq(4)
   end
@@ -88,14 +88,14 @@ RSpec.describe Employees::ListService, type: :service do
 
   it "sorts by salary only for callers who can read compensation" do
     expect(ids(sort: "salary", direction: "desc")).to eq([ adam_twin.id, sara.id, adam.id ])
-    expect(list.fetch(:rows).first.annual_gross_base_salary).to eq(BigDecimal("70000"))
+    expect(list.records.first.annual_gross_base_salary).to eq(BigDecimal("70000"))
 
     expect { list(coordinator, sort: "salary") }.to raise_error(Pundit::NotAuthorizedError)
     expect { list(coordinator, sort: "salary", direction: "sideways") }.to raise_error(Pundit::NotAuthorizedError)
   end
 
   it "loads no salary for callers without compensation.read" do
-    rows = list(coordinator).fetch(:rows)
+    rows = list(coordinator).records
 
     expect(rows.map(&:id)).to eq([ adam.id, adam_twin.id, sara.id ])
     expect(rows.first.has_attribute?(:annual_gross_base_salary)).to be(false)
@@ -105,9 +105,9 @@ RSpec.describe Employees::ListService, type: :service do
   it "paginates with bounded page sizes and returns an empty off-end page" do
     second = list(page: "2", per_page: "2")
 
-    expect(second.fetch(:rows).map(&:id)).to eq([ sara.id ])
-    expect(second.fetch(:meta)).to eq(page: 2, per_page: 2, total_count: 3, total_pages: 2)
-    expect(list(page: "9", per_page: "100").fetch(:rows)).to be_empty
+    expect(second.records.map(&:id)).to eq([ sara.id ])
+    expect([ second.page, second.per_page, second.total_count, second.total_pages ]).to eq([ 2, 2, 3, 2 ])
+    expect(list(page: "9", per_page: "100").records).to be_empty
     [ { page: "0" }, { page: "x" }, { per_page: "101" }, { per_page: "0" }, { page: "1.5" } ].each { |params| expect_invalid(**params) }
   end
 

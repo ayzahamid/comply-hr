@@ -13,7 +13,7 @@ export type AuthenticatedUser = UserIdentity &
   (
     | {
         account_scope: 'organization'
-        organization: NamedRecord
+        organization: NamedRecord & { reporting_currency: string }
         role: NamedRecord | null
         permissions: string[]
         platform_permissions: []

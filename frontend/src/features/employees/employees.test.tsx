@@ -45,6 +45,7 @@ const administrator = {
   first_name: 'Mira',
   last_name: 'Admin',
   role: { id: 1, name: 'Organization Admin' },
+  organization: { id: 1, name: 'Harbor Works', reporting_currency: 'JPY' },
   permissions: [...generalist.permissions, 'organization.read'],
 } satisfies AuthenticatedUser
 
@@ -113,8 +114,6 @@ function employeeApi(row: object = salaried, handler?: Handler) {
       return json({
         data: [{ id: 31, name: 'Operations', employee_count: 1 }],
       })
-    if (pathname === '/api/v1/organization')
-      return json({ data: { reporting_currency: 'JPY' } })
     throw new Error('Unexpected API request: ' + path)
   })
 }
@@ -125,6 +124,21 @@ function employeeRequests(api: ReturnType<typeof employeeApi>) {
     .map(([path]) => new URL(path, 'http://localhost'))
     .filter((url) => url.pathname === '/api/v1/employees')
     .map((url) => Object.fromEntries(url.searchParams))
+}
+
+// Seeded analytics results must go stale after any successful employee write.
+const analyticsKeys = [
+  ['analytics', 'compensation', {}],
+  ['analytics', 'workforce'],
+]
+
+function seedAnalytics(client: QueryClient) {
+  for (const key of analyticsKeys) client.setQueryData(key, {})
+}
+
+function expectAnalyticsStale(client: QueryClient) {
+  for (const key of analyticsKeys)
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true)
 }
 
 function body(init?: RequestInit) {
@@ -241,6 +255,9 @@ describe('employee directory', () => {
       page: '2',
     })
 
+    // Facet options load separately from the list.
+    for (const option of ['Pakistan', 'Engineer', 'Operations'])
+      await screen.findByRole('option', { name: option })
     await user.selectOptions(
       await screen.findByLabelText('Country'),
       'Pakistan',
@@ -323,7 +340,8 @@ describe('employee directory', () => {
         return new Response(null, { status: 204 })
     })
     mockApi(generalist, api)
-    const { user } = renderApp('/employees')
+    const { user, client } = renderApp('/employees')
+    seedAnalytics(client)
     const actions = await screen.findByRole('button', {
       name: 'Actions for Noor Khan',
     })
@@ -342,6 +360,7 @@ describe('employee directory', () => {
       within(dialog).getByRole('button', { name: 'Delete employee' }),
     )
     expect(await screen.findByText('Noor Khan was deleted.')).toBeVisible()
+    expectAnalyticsStale(client)
   })
 })
 
@@ -393,7 +412,8 @@ describe('employee creation', () => {
         return json({ data: salaried }, 201)
     })
     mockApi(generalist, api)
-    const { user } = renderApp('/employees/new')
+    const { user, client } = renderApp('/employees/new')
+    seedAnalytics(client)
     await screen.findByLabelText('Annual gross base salary')
     await fillRequired(user, 'Full-time')
     await fill(user, 'Annual gross base salary', '85000.50')
@@ -403,6 +423,7 @@ describe('employee creation', () => {
       await screen.findByRole('heading', { name: 'Noor Khan' }),
     ).toBeVisible()
     expect(screen.getByText('Employee added.')).toBeVisible()
+    expectAnalyticsStale(client)
     const post = api.mock.calls.find(
       ([path, init]) => path === '/api/v1/employees' && init?.method === 'POST',
     )!
@@ -438,6 +459,11 @@ describe('employee creation', () => {
     const { user } = renderApp('/employees/new')
     const salary = await screen.findByLabelText('Annual gross base salary')
     await waitFor(() => expect(salary).toHaveAccessibleDescription(/JPY/))
+    expect(
+      api.mock.calls.filter(([path]) =>
+        /^\/api\/v1\/(organization|employees)(\?|$)/.test(path),
+      ),
+    ).toEqual([])
     await fillRequired(user, 'Part-time')
     await fill(user, 'Annual gross base salary', '8500000.00')
     await user.click(screen.getByRole('button', { name: 'Create employee' }))
@@ -461,7 +487,8 @@ describe('employee details', () => {
         })
     })
     mockApi(coordinator, api)
-    const { user } = renderApp('/employees/21')
+    const { user, client } = renderApp('/employees/21')
+    seedAnalytics(client)
     expect(
       await screen.findByRole('heading', { name: 'Noor Khan' }),
     ).toBeVisible()
@@ -483,6 +510,7 @@ describe('employee details', () => {
       await screen.findByRole('heading', { name: 'Noor Ahmed' }),
     ).toBeVisible()
     expect(screen.getByText('Employee details saved.')).toBeVisible()
+    expectAnalyticsStale(client)
     const patch = api.mock.calls.find(
       ([path, init]) =>
         path === '/api/v1/employees/21' && init?.method === 'PATCH',
@@ -532,7 +560,8 @@ describe('employee details', () => {
         })
     })
     mockApi(generalist, api)
-    const { user } = renderApp('/employees/21')
+    const { user, client } = renderApp('/employees/21')
+    seedAnalytics(client)
     const section = await screen.findByRole('region', { name: 'Compensation' })
     expect(within(section).getByText('$85,000.00')).toBeVisible()
     await user.click(
@@ -549,6 +578,7 @@ describe('employee details', () => {
     )
     expect(await within(section).findByText('$90,000.00')).toBeVisible()
     expect(screen.getByText('Salary updated.')).toBeVisible()
+    expectAnalyticsStale(client)
     const patch = api.mock.calls.find(
       ([path, init]) =>
         path === '/api/v1/employees/21/compensation' &&
@@ -563,7 +593,8 @@ describe('employee details', () => {
         return new Response(null, { status: 204 })
     })
     mockApi(generalist, api)
-    const { user } = renderApp('/employees/21')
+    const { user, client } = renderApp('/employees/21')
+    seedAnalytics(client)
     await user.click(
       await screen.findByRole('button', { name: 'Delete employee' }),
     )
@@ -578,6 +609,7 @@ describe('employee details', () => {
       await screen.findByRole('heading', { name: 'Employees' }),
     ).toBeVisible()
     expect(screen.getByText('Noor Khan was deleted.')).toBeVisible()
+    expectAnalyticsStale(client)
   })
 
   it('explains a missing employee', async () => {

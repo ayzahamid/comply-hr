@@ -13,7 +13,7 @@ export const account = {
   last_name: 'Khan',
   email_address: 'amina@example.test',
   account_scope: 'organization',
-  organization: { id: 1, name: 'Harbor Works' },
+  organization: { id: 1, name: 'Harbor Works', reporting_currency: 'USD' },
   role: { id: 4, name: 'HR Coordinator' },
   permissions: ['employees.read', 'employees.update_general'],
   platform_permissions: [],

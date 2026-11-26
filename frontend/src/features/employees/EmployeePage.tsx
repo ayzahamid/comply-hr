@@ -29,12 +29,12 @@ import type { AuthenticatedUser } from '../authentication/api'
 import { hasPermission } from '../authentication/permissions'
 import {
   employeeKey,
-  employeesKey,
   employmentStatusLabels,
   employmentTypeLabels,
   formatDate,
   formatMoney,
   getEmployee,
+  refreshWorkforceData,
   updateCompensation,
   updateEmployee,
   type Employee,
@@ -61,10 +61,7 @@ function useEmployeeWrite() {
   return {
     saved(updated: Employee) {
       client.setQueryData(employeeKey(String(updated.id)), updated)
-      void client.invalidateQueries({
-        queryKey: employeesKey,
-        predicate: (query) => query.queryKey[1] !== 'detail',
-      })
+      refreshWorkforceData(client)
     },
     // Refresh grants after a denial without replaying the write.
     failed(cause: unknown) {

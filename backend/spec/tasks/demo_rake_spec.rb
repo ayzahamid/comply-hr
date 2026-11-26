@@ -13,17 +13,38 @@ RSpec.describe "demo rake tasks" do
     previous.each { |key, value| ENV[key] = value }
   end
 
-  it "prepares the demo tenant and reports the input checksums" do
-    expect { run_task("demo:seed") }.to output(
-      /Created demo organization complyhr-demo.*first_names\.txt sha256=5175b376.*last_names\.txt sha256=c9a4abe8/m
-    ).to_stdout
-    expect(Organization.find_by!(slug: "complyhr-demo").status).to eq("active")
+  def capture_sql_log
+    original = ActiveRecord::Base.logger
+    log = StringIO.new
+    ActiveRecord::Base.logger = ActiveSupport::Logger.new(log)
+    yield
+    log.string
+  ensure
+    ActiveRecord::Base.logger = original
+  end
+
+  it "seeds in the requested batch size and reports counts and input checksums without logging row writes" do
+    allow(Demo::SeedService).to receive(:call).and_wrap_original { |original, **options| original.call(**options, count: 12) }
+
+    log = capture_sql_log do
+      expect { run_task("demo:seed", "DEMO_SEED_BATCH_SIZE" => "5") }.to output(a_string_matching(
+        /Created demo organization complyhr-demo.*Classifications: 10 departments \(10 created\), 19 job titles \(19 created\).*Employees: created 12, reused 0, total 12 in 3 batches of 5.*first_names\.txt sha256=5175b376.*last_names\.txt sha256=c9a4abe8.*Finished in/m
+      )).to_stdout
+    end
+
+    expect(log).not_to include('INSERT INTO "employees"')
+    expect(Organization.find_by!(slug: "complyhr-demo").employees.count).to eq(12)
+    expect { run_task("demo:seed", "DEMO_SEED_BATCH_SIZE" => "many") }
+      .to raise_error(SystemExit).and output(/DEMO_SEED_BATCH_SIZE must be a whole number/).to_stderr
   end
 
   it "provisions demo accounts from DEMO_PASSWORD without printing it" do
-    expect { run_task("demo:accounts", "DEMO_PASSWORD" => "synthetic-demo-password-01") }
-      .to output(a_string_including("created admin@complyhr-demo.example (Organization Admin)")
-        .and(satisfy { |text| !text.include?("synthetic-demo-password-01") })).to_stdout
+    log = capture_sql_log do
+      expect { run_task("demo:accounts", "DEMO_PASSWORD" => "synthetic-demo-password-01") }
+        .to output(a_string_including("created admin@complyhr-demo.example (Organization Admin)")
+          .and(satisfy { |text| !text.include?("synthetic-demo-password-01") })).to_stdout
+    end
+    expect(log).not_to include('INSERT INTO "users"')
     expect(Organization.find_by!(slug: "complyhr-demo").users.count).to eq(3)
   end
 

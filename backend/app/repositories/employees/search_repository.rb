@@ -9,8 +9,14 @@ class Employees::SearchRepository < ApplicationRepository
   }.freeze
   SALARY_COLUMNS = %w[annual_gross_base_salary].freeze
 
+  # Callers without compensation access never load salary values into memory.
+  def self.columns(include_salary:)
+    names = include_salary ? Employee.column_names : Employee.column_names - SALARY_COLUMNS
+    names.map { |name| Employee.arel_table[name] }
+  end
+
   # Inputs are validated by Employees::ListService, including the caller's right to a salary sort.
-  def call(scope:, query:, filters:, sort:, direction:, page:, per_page:, include_salary:)
+  def call(scope:, query:, filters:, sort:, direction:)
     scope = scope.where(filters) if filters.any?
     if query
       term = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
@@ -18,20 +24,10 @@ class Employees::SearchRepository < ApplicationRepository
         "concat_ws(' ', employees.first_name, employees.last_name) ILIKE :term", term: term)
     end
 
-    count = scope.count
-    rows = scope.select(columns(include_salary)).preload(:job_title, :department).order(order(sort, direction))
-      .offset((page - 1) * per_page).limit(per_page).to_a
-    { rows: rows, meta: { page: page, per_page: per_page, total_count: count,
-                         total_pages: (count + per_page - 1) / per_page } }
+    scope.preload(:job_title, :department).order(order(sort, direction))
   end
 
   private
-
-  # Callers without compensation access never load salary values into memory.
-  def columns(include_salary)
-    names = include_salary ? Employee.column_names : Employee.column_names - SALARY_COLUMNS
-    names.map { |name| Employee.arel_table[name] }
-  end
 
   def order(sort, direction)
     table = Employee.arel_table
