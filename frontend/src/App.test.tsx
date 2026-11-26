@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
+import type { AuthenticatedUser } from './features/authentication/api'
 
 const account = {
   id: 7,
@@ -13,7 +14,9 @@ const account = {
   email_address: 'amina@example.test',
   account_scope: 'organization',
   organization: { id: 1, name: 'Harbor Works' },
-}
+  role: { id: 4, name: 'HR Coordinator' },
+  permissions: ['employees.read', 'employees.update_general'],
+} satisfies AuthenticatedUser
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -22,7 +25,7 @@ function json(body: unknown, status = 200) {
   })
 }
 
-function mockApi(initialUser = null as typeof account | null) {
+function mockApi(initialUser: AuthenticatedUser | null = null) {
   let currentUser = initialUser
   const login = vi.fn(async () => json({ data: account }, 201))
   const logout = vi.fn(async () => new Response(null, { status: 204 }))
@@ -118,6 +121,40 @@ describe('authentication interface', () => {
       await screen.findByRole('heading', { name: 'Your account' }),
     ).toBeVisible()
     expect(screen.getByText('Harbor Works')).toBeVisible()
+    expect(screen.getByText('HR Coordinator')).toBeVisible()
+  })
+
+  it('shows when the organization account has no assigned role', async () => {
+    mockApi({ ...account, role: null, permissions: [] })
+    renderApp('/workspace')
+    expect(await screen.findByText('No role assigned')).toBeVisible()
+  })
+
+  it('shows platform access without a tenant role', async () => {
+    mockApi({
+      ...account,
+      account_scope: 'platform',
+      organization: null,
+      role: null,
+      permissions: [],
+    })
+    renderApp('/workspace')
+    expect(await screen.findByText('Platform administrator')).toBeVisible()
+    expect(screen.queryByText('HR Coordinator')).not.toBeInTheDocument()
+    expect(screen.queryByText('No role assigned')).not.toBeInTheDocument()
+  })
+
+  it('distinguishes forbidden access from an invalid session', async () => {
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(json({ error: { code: 'forbidden' } }, 403)),
+    )
+    renderApp('/workspace')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You don’t have permission to access this workspace.',
+    )
+    expect(
+      screen.queryByRole('heading', { name: 'Sign in to ComplyHR' }),
+    ).not.toBeInTheDocument()
   })
 
   it('reports required and invalid fields without submitting', async () => {
@@ -211,6 +248,8 @@ describe('authentication interface', () => {
       await screen.findByRole('heading', { name: 'Sign in to ComplyHR' }),
     ).toBeVisible()
     expect(logout).toHaveBeenCalledTimes(1)
+    expect(client.getQueryData(['session'])).toBeNull()
+    expect(screen.queryByText('HR Coordinator')).not.toBeInTheDocument()
     expect(client.getQueryData(['private', 'sample'])).toBeUndefined()
   })
 
@@ -227,6 +266,8 @@ describe('authentication interface', () => {
       await screen.findByRole('heading', { name: 'Sign in to ComplyHR' }),
     ).toBeVisible()
     expect(screen.queryByText('Amina Khan')).not.toBeInTheDocument()
+    expect(client.getQueryData(['session'])).toBeNull()
+    expect(screen.queryByText('HR Coordinator')).not.toBeInTheDocument()
     expect(client.getQueryData(['private', 'sample'])).toBeUndefined()
   })
 })

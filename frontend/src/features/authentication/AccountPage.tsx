@@ -34,6 +34,14 @@ export default function AccountPage({
     }
   }
 
+  const accessDetails =
+    user.account_scope === 'organization'
+      ? [
+          { label: 'Organization', value: user.organization.name },
+          { label: 'Role', value: user.role?.name ?? 'No role assigned' },
+        ]
+      : [{ label: 'Access', value: 'Platform administrator' }]
+
   return (
     <AuthFrame workspace>
       <Stack spacing={8}>
@@ -89,10 +97,7 @@ export default function AccountPage({
           <Box component="dl" sx={{ m: 0 }}>
             {[
               { label: 'Work email', value: user.email_address },
-              {
-                label: user.organization ? 'Organization' : 'Access',
-                value: user.organization?.name ?? 'Platform administrator',
-              },
+              ...accessDetails,
             ].map(({ label, value }) => (
               <Box
                 key={label}

@@ -1,38 +1,31 @@
-export type AuthenticatedUser = {
+import { ApiError, readData, request } from '../../app/api.ts'
+
+type UserIdentity = {
   id: number
   first_name: string
   last_name: string
   email_address: string
-  account_scope: 'organization' | 'platform'
-  organization: { id: number; name: string } | null
 }
+
+type NamedRecord = { id: number; name: string }
+
+export type AuthenticatedUser = UserIdentity &
+  (
+    | {
+        account_scope: 'organization'
+        organization: NamedRecord
+        role: NamedRecord | null
+        permissions: string[]
+      }
+    | {
+        account_scope: 'platform'
+        organization: null
+        role: null
+        permissions: []
+      }
+  )
 
 export type Credentials = { email_address: string; password: string }
-
-export class AuthApiError extends Error {
-  readonly status: number
-
-  constructor(status: number) {
-    super('Authentication request failed')
-    this.status = status
-  }
-}
-
-async function request(path: string, options: RequestInit = {}) {
-  const response = await fetch('/api/v1' + path, {
-    ...options,
-    credentials: 'same-origin',
-    cache: 'no-store',
-    headers: { Accept: 'application/json', ...options.headers },
-  })
-  if (!response.ok) throw new AuthApiError(response.status)
-  return response
-}
-
-async function readData<T>(response: Response): Promise<T> {
-  const { data } = (await response.json()) as { data: T }
-  return data
-}
 
 async function csrfHeaders() {
   const { csrf_token } = await readData<{ csrf_token: string }>(
@@ -45,7 +38,7 @@ export async function currentUser(signal: AbortSignal) {
   try {
     return await readData<AuthenticatedUser>(await request('/me', { signal }))
   } catch (error) {
-    if (error instanceof AuthApiError && error.status === 401) return null
+    if (error instanceof ApiError && error.status === 401) return null
     throw error
   }
 }

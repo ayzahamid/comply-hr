@@ -10,7 +10,8 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { z } from 'zod'
-import { AuthApiError, type Credentials } from './api'
+import { ApiError } from '../../app/api'
+import type { Credentials } from './api'
 import AuthFrame from './AuthFrame'
 
 const schema = z.object({
@@ -40,7 +41,7 @@ const validate: Resolver<Credentials> = (values) => {
 }
 
 function errorMessage(error: unknown) {
-  if (error instanceof AuthApiError) {
+  if (error instanceof ApiError) {
     if (error.status === 401)
       return 'The email address or password is incorrect.'
     if (error.status === 429)

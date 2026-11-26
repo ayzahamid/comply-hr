@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { ApiError } from './app/api'
 import {
   currentUser,
   signIn,
@@ -79,10 +80,16 @@ export default function App() {
   }
 
   if (session.isError) {
+    const permissionDenied =
+      session.error instanceof ApiError && session.error.permissionDenied
     return (
       <AuthFrame>
         <Stack spacing={4}>
-          <Alert severity="error">Couldn’t check your session.</Alert>
+          <Alert severity="error">
+            {permissionDenied
+              ? 'You don’t have permission to access this workspace.'
+              : 'Couldn’t check your session.'}
+          </Alert>
           <Button
             variant="outlined"
             onClick={() => void session.refetch()}
