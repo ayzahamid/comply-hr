@@ -1,4 +1,4 @@
-import { ApiError, readData, request } from '../../app/api.ts'
+import { ApiError, mutate, readData, request } from '../../app/api.ts'
 
 type UserIdentity = {
   id: number
@@ -16,23 +16,18 @@ export type AuthenticatedUser = UserIdentity &
         organization: NamedRecord
         role: NamedRecord | null
         permissions: string[]
+        platform_permissions: []
       }
     | {
         account_scope: 'platform'
         organization: null
         role: null
         permissions: []
+        platform_permissions: string[]
       }
   )
 
 export type Credentials = { email_address: string; password: string }
-
-async function csrfHeaders() {
-  const { csrf_token } = await readData<{ csrf_token: string }>(
-    await request('/csrf'),
-  )
-  return { 'X-CSRF-Token': csrf_token }
-}
 
 export async function currentUser(signal: AbortSignal) {
   try {
@@ -45,14 +40,10 @@ export async function currentUser(signal: AbortSignal) {
 
 export async function signIn(credentials: Credentials) {
   return readData<AuthenticatedUser>(
-    await request('/session', {
-      method: 'POST',
-      headers: { ...(await csrfHeaders()), 'Content-Type': 'application/json' },
-      body: JSON.stringify(credentials),
-    }),
+    await mutate('/session', 'POST', credentials),
   )
 }
 
 export async function signOut() {
-  await request('/session', { method: 'DELETE', headers: await csrfHeaders() })
+  await mutate('/session', 'DELETE')
 }

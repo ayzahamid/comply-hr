@@ -3,42 +3,24 @@ import {
   Box,
   Button,
   InputAdornment,
+  Link,
   Stack,
   TextField,
   Typography,
 } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
-import { useForm, type Resolver } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
+import { Link as RouterLink, useLocation } from 'react-router-dom'
 import { z } from 'zod'
 import { ApiError } from '../../app/api'
+import { workEmail, zodResolver } from '../../app/forms'
 import type { Credentials } from './api'
 import AuthFrame from './AuthFrame'
 
 const schema = z.object({
-  email_address: z
-    .string()
-    .trim()
-    .min(1, 'Enter your work email.')
-    .pipe(z.email('Enter a valid email address.')),
+  email_address: workEmail,
   password: z.string().min(1, 'Enter your password.'),
 })
-
-const validate: Resolver<Credentials> = (values) => {
-  const result = schema.safeParse(values)
-  if (result.success) return { values: result.data, errors: {} }
-  const { email_address, password } = z.flattenError(result.error).fieldErrors
-  return {
-    values: {},
-    errors: {
-      ...(email_address && {
-        email_address: { type: 'validation', message: email_address[0] },
-      }),
-      ...(password && {
-        password: { type: 'validation', message: password[0] },
-      }),
-    },
-  }
-}
 
 function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
@@ -61,13 +43,14 @@ export default function LoginPage({
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<Credentials>({
-    resolver: validate,
+    resolver: zodResolver(schema),
     defaultValues: { email_address: '', password: '' },
   })
   const { ref: emailRef, ...emailInput } = register('email_address')
   const { ref: passwordRef, ...passwordInput } = register('password')
   const [visible, setVisible] = useState(false)
   const [error, setError] = useState('')
+  const passwordChanged = useLocation().state?.passwordChanged === true
   const errorRef = useRef<HTMLDivElement>(null)
   const submitting = useRef(false)
 
@@ -107,6 +90,11 @@ export default function LoginPage({
         }}
       >
         <Stack spacing={5}>
+          {passwordChanged && !error && !isSubmitting && (
+            <Alert severity="success">
+              Password updated. Sign in with your new password.
+            </Alert>
+          )}
           {error && (
             <Alert severity="error" ref={errorRef} tabIndex={-1}>
               {error}
@@ -133,6 +121,14 @@ export default function LoginPage({
               slotProps={{ htmlInput: { 'aria-required': true } }}
             />
           </Stack>
+          <Link
+            component={RouterLink}
+            to="/forgot-password"
+            variant="body2"
+            sx={{ alignSelf: 'flex-end' }}
+          >
+            Forgot password?
+          </Link>
           <Stack spacing={2}>
             <Typography
               component="label"
@@ -180,7 +176,10 @@ export default function LoginPage({
         color="text.secondary"
         sx={{ borderTop: 1, borderColor: 'divider', mt: 8, pt: 5 }}
       >
-        Need access? Contact your organization administrator.
+        Setting up a new organization?{' '}
+        <Link component={RouterLink} to="/register">
+          Register an organization
+        </Link>
       </Typography>
     </AuthFrame>
   )

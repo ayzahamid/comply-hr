@@ -5,10 +5,22 @@ unless Rails.env.test? && db.database == "comply_hr_e2e" && db.host == "127.0.0.
 end
 
 email = "amina@browser.example.test"
+registration_email = "onboarding@browser.example.test"
+recovery_email = "recovery@browser.example.test"
 
 case ARGV.fetch(0)
 when "seed"
   User.transaction do
+    if (registration = User.find_by(email_address: registration_email))
+      tenant = registration.organization
+      abort "Unexpected browser registration fixture" unless tenant&.initial_admin_id == registration.id
+      AuditLog.for_organization(tenant).delete_all
+      tenant.update!(initial_admin: nil)
+      tenant.users.destroy_all
+      tenant.roles.destroy_all
+      tenant.destroy!
+    end
+
     tenants = {
       "active" => [ "Harbor Works", "active" ],
       "foreign" => [ "Cedar Works", "active" ],
@@ -27,6 +39,7 @@ when "seed"
       "admin@browser.example.test" => [ "Mira", organizations.fetch("active"), "active", Role::ADMIN_KEY ],
       "foreign-admin@browser.example.test" => [ "Uma", organizations.fetch("foreign"), "active", Role::ADMIN_KEY ],
       "generalist@browser.example.test" => [ "Noor", organizations.fetch("active"), "active", "hr_generalist" ],
+      recovery_email => [ "Keira", organizations.fetch("active"), "active", "hr_coordinator" ],
       "inactive@browser.example.test" => [ "Inactive", organizations.fetch("active"), "inactive" ],
       "pending@browser.example.test" => [ "Pending", organizations.fetch("pending"), "active" ],
       "suspended@browser.example.test" => [ "Suspended", organizations.fetch("suspended"), "active" ],
@@ -41,6 +54,20 @@ when "seed"
       user.sessions.find_each(&:destroy!)
     end
   end
+  [ registration_email, recovery_email ].each do |address|
+    path = Rails.root.join("tmp/e2e-mail", address)
+    File.delete(path) if path.exist?
+  end
+when "onboarding_state"
+  admin = User.find_by!(email_address: registration_email)
+  tenant = admin.organization
+  puts({
+    status: tenant.status,
+    verified: admin.verified_at?,
+    initial_admin: tenant.initial_admin_id == admin.id,
+    role: admin.role.name,
+    default_roles: tenant.roles.order(:name).pluck(:name)
+  }.to_json)
 when "expire", "revoke"
   session = User.find_by!(email_address: email).sessions.order(:id).last!
   if ARGV.fetch(0) == "expire"

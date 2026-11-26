@@ -1,5 +1,6 @@
 import { Box, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
+import BrandMark from '../../app/BrandMark'
 import { brand } from '../../app/theme'
 import ledger from '../../assets/workspace-ledger.webp'
 
@@ -43,45 +44,7 @@ export default function AuthFrame({
             px: { xs: 6, sm: 10, md: 14 },
           }}
         >
-          <Box
-            aria-hidden="true"
-            sx={{
-              width: 38,
-              height: 38,
-              borderRadius: '10px',
-              display: 'flex',
-              alignItems: 'flex-end',
-              justifyContent: 'center',
-              gap: 0.75,
-              pb: 2.25,
-              bgcolor: 'primary.main',
-              color: 'secondary.main',
-            }}
-          >
-            {[9, 14, 19].map((height) => (
-              <Box
-                key={height}
-                sx={{
-                  width: 4,
-                  height,
-                  borderRadius: '1px',
-                  bgcolor: 'currentColor',
-                }}
-              />
-            ))}
-          </Box>
-          <Typography
-            sx={{
-              fontSize: '1.3rem',
-              fontWeight: 750,
-              letterSpacing: '-0.035em',
-            }}
-          >
-            Comply
-            <Box component="span" sx={{ color: 'primary.main' }}>
-              HR
-            </Box>
-          </Typography>
+          <BrandMark />
         </Stack>
       </Box>
       <Box

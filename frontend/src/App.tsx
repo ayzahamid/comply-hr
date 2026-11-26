@@ -10,8 +10,8 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
-import { useEffect } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ApiError } from './app/api'
 import {
   currentUser,
@@ -23,13 +23,35 @@ import {
 import AccountPage from './features/authentication/AccountPage'
 import AuthFrame from './features/authentication/AuthFrame'
 import LoginPage from './features/authentication/LoginPage'
+import { hasPermission } from './features/authentication/permissions'
 
 const sessionKey = ['session'] as const
+const restrictedCodes = new Set([
+  'email_unverified',
+  'organization_pending',
+  'organization_rejected',
+  'organization_suspended',
+])
+const RegisterPage = lazy(() => import('./features/onboarding/RegisterPage'))
+const VerificationPage = lazy(
+  () => import('./features/onboarding/VerificationPage'),
+)
+const RegistrationStatusPage = lazy(
+  () => import('./features/onboarding/RegistrationStatusPage'),
+)
+const ForgotPasswordPage = lazy(
+  () => import('./features/onboarding/ForgotPasswordPage'),
+)
+const ResetPasswordPage = lazy(
+  () => import('./features/onboarding/ResetPasswordPage'),
+)
+const PlatformApp = lazy(() => import('./features/platform/PlatformApp'))
 
 function discardPrivateData(client: QueryClient) {
   const otherQueries = {
     predicate: (query: { queryKey: readonly unknown[] }) =>
-      query.queryKey[0] !== sessionKey[0],
+      query.queryKey[0] !== sessionKey[0] &&
+      query.queryKey[0] !== 'registration-options',
   }
   void client.cancelQueries(otherQueries)
   client.removeQueries(otherQueries)
@@ -38,6 +60,7 @@ function discardPrivateData(client: QueryClient) {
 
 export default function App() {
   const client = useQueryClient()
+  const navigate = useNavigate()
   const session = useQuery({
     queryKey: sessionKey,
     queryFn: ({ signal }) => currentUser(signal),
@@ -55,12 +78,25 @@ export default function App() {
   }
 
   async function handleSignIn(credentials: Credentials) {
-    await updateSession(await signIn(credentials))
+    try {
+      await updateSession(await signIn(credentials))
+    } catch (error) {
+      if (!(
+        error instanceof ApiError &&
+        error.status === 403 &&
+        error.code &&
+        restrictedCodes.has(error.code)
+      ))
+        throw error
+      await updateSession(null)
+      await navigate('/registration/status', { replace: true })
+    }
   }
 
   async function handleSignOut() {
     await signOut()
     await updateSession(null)
+    await navigate('/login', { replace: true })
   }
 
   if (session.isPending) {
@@ -103,32 +139,67 @@ export default function App() {
   }
 
   const user = session.data
+  const canAccessPlatform = hasPermission(user, 'platform.organizations.read')
+  const home = canAccessPlatform ? '/platform/organizations' : '/workspace'
   return (
-    <Routes>
-      <Route
-        path="/login"
-        element={
-          user ? (
-            <Navigate to="/workspace" replace />
-          ) : (
-            <LoginPage onSignIn={handleSignIn} />
-          )
-        }
-      />
-      <Route
-        path="/workspace"
-        element={
-          user ? (
-            <AccountPage user={user} onSignOut={handleSignOut} />
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      />
-      <Route
-        path="*"
-        element={<Navigate to={user ? '/workspace' : '/login'} replace />}
-      />
-    </Routes>
+    <Suspense
+      fallback={
+        <AuthFrame>
+          <Typography role="status">Loading…</Typography>
+        </AuthFrame>
+      }
+    >
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            user ? (
+              <Navigate to={home} replace />
+            ) : (
+              <LoginPage onSignIn={handleSignIn} />
+            )
+          }
+        />
+        <Route
+          path="/workspace"
+          element={
+            user ? (
+              canAccessPlatform ? (
+                <Navigate to={home} replace />
+              ) : (
+                <AccountPage user={user} onSignOut={handleSignOut} />
+              )
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+        <Route
+          path="/platform/*"
+          element={
+            user && canAccessPlatform ? (
+              <PlatformApp user={user} signOut={handleSignOut} />
+            ) : (
+              <Navigate to={user ? '/workspace' : '/login'} replace />
+            )
+          }
+        />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/verify-email" element={<VerificationPage />} />
+        <Route
+          path="/registration/status"
+          element={<RegistrationStatusPage onSignOut={handleSignOut} />}
+        />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route
+          path="/reset-password"
+          element={<ResetPasswordPage onReset={() => updateSession(null)} />}
+        />
+        <Route
+          path="*"
+          element={<Navigate to={user ? home : '/login'} replace />}
+        />
+      </Routes>
+    </Suspense>
   )
 }

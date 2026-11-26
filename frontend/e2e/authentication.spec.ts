@@ -1,21 +1,14 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
+import { submitLogin } from './login.ts'
 
 const email = 'amina@browser.example.test'
-const password = 'browser-test-password-04'
-
-async function submitLogin(page: Page, address = email, secret = password) {
-  await page.goto('/login')
-  await page.getByLabel('Work email').fill(address)
-  await page.getByLabel('Password', { exact: true }).fill(secret)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-}
 
 test('signs in, restores the session after refresh, and signs out', async ({
   page,
 }) => {
-  await submitLogin(page)
+  await submitLogin(page, email)
   await expect(page).toHaveURL(/\/workspace$/)
   await expect(
     page.getByRole('heading', { name: 'Your account' }),
@@ -49,8 +42,11 @@ for (const scenario of [
   { name: 'wrong password', address: email, secret: 'wrong-password' },
   { name: 'unknown email', address: 'unknown@browser.example.test' },
   { name: 'inactive account', address: 'inactive@browser.example.test' },
-  { name: 'pending organization', address: 'pending@browser.example.test' },
-  { name: 'suspended organization', address: 'suspended@browser.example.test' },
+  {
+    name: 'pending organization with incorrect credentials',
+    address: 'pending@browser.example.test',
+    secret: 'wrong-password',
+  },
 ]) {
   test(
     'rejects ' + scenario.name + ' with a generic error',
@@ -60,6 +56,24 @@ for (const scenario of [
         'The email address or password is incorrect.',
       )
       await expect(page).toHaveURL(/\/login$/)
+    },
+  )
+}
+
+for (const scenario of [
+  { status: 'pending', title: 'Awaiting approval' },
+  { status: 'suspended', title: 'Organization suspended' },
+]) {
+  test(
+    'shows the status of a ' +
+      scenario.status +
+      ' organization after credential proof',
+    async ({ page }) => {
+      await submitLogin(page, scenario.status + '@browser.example.test')
+      await expect(
+        page.getByRole('heading', { name: scenario.title }),
+      ).toBeVisible()
+      expect((await page.request.get('/api/v1/me')).status()).toBe(401)
     },
   )
 }
@@ -86,7 +100,7 @@ for (const action of ['expire', 'revoke']) {
   test(
     'rejects a session after the server marks it ' + action,
     async ({ page }) => {
-      await submitLogin(page)
+      await submitLogin(page, email)
       await expect(page.getByText('Amina Khan')).toBeVisible()
       execFileSync('bash', ['script/e2e', action], {
         cwd: resolve(import.meta.dirname, '../../backend'),

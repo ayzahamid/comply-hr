@@ -36,6 +36,11 @@ Rails.application.configure do
   # ActionMailer::Base.deliveries array.
   config.action_mailer.delivery_method = :test
   config.action_mailer.perform_deliveries = true
+  if ENV["TEST_DATABASE_NAME"] == "comply_hr_e2e" && ENV["E2E_EMAIL_MODE"] == "file"
+    config.active_job.queue_adapter = :inline
+    config.action_mailer.delivery_method = :file
+    config.action_mailer.file_settings = { location: Rails.root.join("tmp/e2e-mail").to_s }
+  end
 
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "example.com" }

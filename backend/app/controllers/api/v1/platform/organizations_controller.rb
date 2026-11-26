@@ -1,4 +1,5 @@
 class Api::V1::Platform::OrganizationsController < Api::V1::AuthorizedController
+  around_action :protect_search_logs, only: :index, if: -> { params[:q].present? }
   after_action :verify_policy_scoped
 
   rescue_from Organizations::InvalidTransitionError do
@@ -39,6 +40,10 @@ class Api::V1::Platform::OrganizationsController < Api::V1::AuthorizedController
   end
 
   private
+
+  def protect_search_logs(&action)
+    Rails.logger.silence(Logger::INFO, &action)
+  end
 
   def authorized_organization
     authorize [ :platform, Organization ], :index?

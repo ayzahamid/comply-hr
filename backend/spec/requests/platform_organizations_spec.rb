@@ -54,6 +54,20 @@ RSpec.describe "Platform organization administration", type: :request do
     expect(data).to include("approval_ready" => false, "initial_admin" => nil)
   end
 
+  it "keeps free-text search out of request and SQL debug logs" do
+    sign_in(reviewer)
+    output = StringIO.new
+    logger = ActiveSupport::Logger.new(output)
+    logger.level = Logger::DEBUG
+    Rails.logger.broadcast_to(logger)
+
+    get "/api/v1/platform/organizations", params: { q: "synthetic-private-search" }
+    expect(response).to have_http_status(:ok)
+    expect(output.string).not_to include("synthetic-private-search")
+  ensure
+    Rails.logger.stop_broadcasting_to(logger) if logger
+  end
+
   it "requires a verified initial admin, authorizes approval, and schedules its audited notice" do
     admin.update!(status: "pending_verification", verified_at: nil)
     sign_in(reviewer)
@@ -101,6 +115,24 @@ RSpec.describe "Platform organization administration", type: :request do
     expect(data.fetch("status")).to eq("active")
     expect(Authentication::ResolveSessionService.call(session_id: tenant_session.id)).to be_nil
     expect(Authentication::LoginService.call(email_address: admin.email_address, password: admin.password)).to be_present
+    events = AuditLog.for_organization(organization).order(:id)
+    expect(events.map { |event| [ event.action, event.actor_id, event.metadata ] }).to eq([
+      [ "organizations.suspended", reviewer.id, { "before" => "active", "after" => "suspended", "reason_code" => "security_review" } ],
+      [ "organizations.reactivated", reviewer.id, { "before" => "suspended", "after" => "active" } ]
+    ])
+  end
+
+  it "rolls back suspension and revocation when the lifecycle audit event cannot be persisted" do
+    admin
+    organization.update!(status: "active")
+    tenant_session = admin.sessions.create!(expires_at: 1.hour.from_now)
+    sign_in(reviewer)
+    allow(AuditLog).to receive(:create!).and_raise(ActiveRecord::RecordInvalid.new(AuditLog.new))
+
+    expect { write(:post, path("suspend"), reason_code: "security_review") }.not_to have_enqueued_mail
+    expect(response).to have_http_status(:service_unavailable)
+    expect(organization.reload.status).to eq("active")
+    expect(tenant_session.reload.revoked_at).to be_nil
   end
 
   def path(action = nil)

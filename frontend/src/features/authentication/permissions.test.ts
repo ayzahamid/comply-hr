@@ -17,6 +17,7 @@ describe('effective permission checks', () => {
       organization: { id: 1, name: 'Harbor Works' },
       role: { id: 3, name: 'People reporting' },
       permissions: ['employees.read'],
+      platform_permissions: [],
     } satisfies AuthenticatedUser
 
     expect(hasPermission(user, 'employees.read')).toBe(true)
@@ -30,6 +31,7 @@ describe('effective permission checks', () => {
       organization: { id: 1, name: 'Harbor Works' },
       role: null,
       permissions: [],
+      platform_permissions: [],
     } satisfies AuthenticatedUser
     const platform = {
       ...identity,
@@ -37,10 +39,12 @@ describe('effective permission checks', () => {
       organization: null,
       role: null,
       permissions: [],
+      platform_permissions: ['platform.organizations.read'],
     } satisfies AuthenticatedUser
 
     expect(hasPermission(null, 'roles.manage')).toBe(false)
     expect(hasPermission(unassigned, 'roles.manage')).toBe(false)
     expect(hasPermission(platform, 'roles.manage')).toBe(false)
+    expect(hasPermission(platform, 'platform.organizations.read')).toBe(true)
   })
 })

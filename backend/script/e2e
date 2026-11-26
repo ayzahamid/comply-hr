@@ -13,13 +13,19 @@ case "${1:-}" in
     bin/rails runner 'db = ActiveRecord::Base.connection_db_config; abort "Expected isolated E2E PostgreSQL database" unless Rails.env.test? && db.database == "comply_hr_e2e" && db.host == "127.0.0.1"'
     bin/rails db:create db:migrate
     bin/rails runner script/e2e_fixtures.rb seed
+    umask 077
+    export E2E_EMAIL_MODE=file
+    export APP_FRONTEND_URL=http://127.0.0.1:5304
     exec bin/rails server --binding 127.0.0.1 --port 4304 --pid tmp/pids/e2e-server.pid
     ;;
   expire|revoke)
     exec bin/rails runner script/e2e_fixtures.rb "$1"
     ;;
+  onboarding_state)
+    exec bin/rails runner script/e2e_fixtures.rb "$@"
+    ;;
   *)
-    echo "Usage: bash script/e2e {serve|expire|revoke}" >&2
+    echo "Usage: bash script/e2e {serve|expire|revoke|onboarding_state}" >&2
     exit 1
     ;;
 esac
