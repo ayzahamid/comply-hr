@@ -1,16 +1,18 @@
 import { Alert, Button, Stack } from '@mui/material'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { ApiError } from '../../app/api'
+import { ApiError } from './api'
 
-export default function PlatformRequestError({
+export default function RequestError({
   error,
   onRetry,
   loading = false,
+  resource = 'organization',
 }: {
   error: Error
   onRetry: () => void
   loading?: boolean
+  resource?: string
 }) {
   const client = useQueryClient()
   const denied = error instanceof ApiError && error.permissionDenied
@@ -30,8 +32,8 @@ export default function PlatformRequestError({
           : expired
             ? 'Your session has expired.'
             : missing
-              ? 'This organization could not be found.'
-              : 'Couldn’t load organization data. Try again.'}
+              ? `This ${resource} could not be found.`
+              : `Couldn’t load ${resource} data. Try again.`}
       </Alert>
       {!denied && !expired && !missing && (
         <Button variant="outlined" onClick={onRetry} disabled={loading}>

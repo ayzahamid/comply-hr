@@ -22,6 +22,7 @@ Rails.application.routes.draw do
       resources :invitations, only: %i[ index create destroy ] do
         post :resend, on: :member
       end
+      resource :organization, only: %i[ show update ]
       resources :permissions, only: :index
       resources :roles, only: %i[ index show create update destroy ]
       resources :users, only: %i[ index show update ]

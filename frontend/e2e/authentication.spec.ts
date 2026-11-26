@@ -13,15 +13,15 @@ test('signs in, restores the session after refresh, and signs out', async ({
   await expect(
     page.getByRole('heading', { name: 'Your account' }),
   ).toBeVisible()
-  await expect(page.getByText('Amina Khan')).toBeVisible()
-  await expect(page.getByText('Harbor Works')).toBeVisible()
+  await expect(page.getByRole('main').getByText('Amina Khan')).toBeVisible()
+  await expect(page.getByRole('main').getByText('Harbor Works')).toBeVisible()
   const authCookie = (await page.context().cookies()).find(
     (cookie) => cookie.name === 'session_id',
   )
   expect(authCookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' })
 
   await page.reload()
-  await expect(page.getByText('Amina Khan')).toBeVisible()
+  await expect(page.getByRole('main').getByText('Amina Khan')).toBeVisible()
   await page.goto('/login')
   await expect(page).toHaveURL(/\/workspace$/)
 
@@ -101,7 +101,7 @@ for (const action of ['expire', 'revoke']) {
     'rejects a session after the server marks it ' + action,
     async ({ page }) => {
       await submitLogin(page, email)
-      await expect(page.getByText('Amina Khan')).toBeVisible()
+      await expect(page.getByRole('main').getByText('Amina Khan')).toBeVisible()
       execFileSync('bash', ['script/e2e', action], {
         cwd: resolve(import.meta.dirname, '../../backend'),
       })

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { browserPassword, submitLogin } from './login.ts'
+import { emailLink, mailbox } from './mail.ts'
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 
@@ -10,34 +10,6 @@ const backend = resolve(import.meta.dirname, '../../backend')
 const email = 'onboarding@browser.example.test'
 const recovery = 'recovery@browser.example.test'
 const organization = 'Beacon Browser Works'
-
-async function mailbox(address: string) {
-  const raw = await readFile(resolve(backend, 'tmp/e2e-mail', address), 'utf8')
-  return raw
-    .replace(/=\r?\n/g, '')
-    .replace(/=([\dA-F]{2})/g, (_, hex) =>
-      String.fromCharCode(Number.parseInt(hex, 16)),
-    )
-}
-
-async function emailLink(
-  address: string,
-  path: '/verify-email' | '/reset-password',
-) {
-  let target: string | undefined
-  await expect
-    .poll(async () => {
-      const inbox = await mailbox(address).catch(() => '')
-      target = inbox
-        .split(/\s|"/)
-        .find((word) =>
-          word.startsWith('http://127.0.0.1:5304' + path + '#token='),
-        )
-      return Boolean(target)
-    })
-    .toBe(true)
-  return target!
-}
 
 function persistedRegistration() {
   return JSON.parse(
@@ -119,7 +91,9 @@ test('registers, verifies, approves and suspends an organization through the rea
     await expect(
       page.getByRole('heading', { name: 'Your account' }),
     ).toBeVisible()
-    await expect(page.getByText('Organization Admin')).toBeVisible()
+    await expect(
+      page.getByRole('main').getByText('Organization Admin'),
+    ).toBeVisible()
     const session = await page.request.get('/api/v1/me')
     expect((await session.json()).data.permissions).toContain('roles.manage')
 
@@ -158,7 +132,7 @@ test('recovers a password from the delivered link and invalidates the existing b
   try {
     const prior = await signedIn.newPage()
     await submitLogin(prior, recovery)
-    await expect(prior.getByText('Keira Khan')).toBeVisible()
+    await expect(prior.getByRole('main').getByText('Keira Khan')).toBeVisible()
     await page.goto('/login')
     await page.getByRole('link', { name: 'Forgot password?' }).click()
     await expect(
@@ -185,7 +159,7 @@ test('recovers a password from the delivered link and invalidates the existing b
       'The email address or password is incorrect.',
     )
     await submitLogin(page, recovery, secret)
-    await expect(page.getByText('Keira Khan')).toBeVisible()
+    await expect(page.getByRole('main').getByText('Keira Khan')).toBeVisible()
   } finally {
     await signedIn.close()
   }

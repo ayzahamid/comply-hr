@@ -14,7 +14,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
 import { ApiError } from '../../app/api'
 import type { AuthenticatedUser } from '../authentication/api'
@@ -28,7 +28,8 @@ import {
   type OrganizationDetails,
 } from './api'
 import OrganizationStatus from './OrganizationStatus'
-import PlatformRequestError from './PlatformRequestError'
+import DetailsPanel from '../../app/DetailsPanel'
+import RequestError from '../../app/RequestError'
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' })
 
@@ -65,55 +66,6 @@ const actions = {
   LifecycleAction,
   { label: string; confirm: string; success: string; description: string }
 >
-
-function Details({
-  title,
-  rows,
-}: {
-  title: string
-  rows: [string, ReactNode][]
-}) {
-  return (
-    <Paper
-      variant="outlined"
-      component="section"
-      sx={{ p: { xs: 5, sm: 7 }, minWidth: 0 }}
-    >
-      <Typography component="h2" variant="h6" sx={{ mb: 5 }}>
-        {title}
-      </Typography>
-      <Box component="dl" sx={{ m: 0 }}>
-        {rows.map(([label, value]) => (
-          <Box
-            key={label}
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: '1fr',
-                sm: 'minmax(0, 2fr) minmax(0, 3fr)',
-              },
-              gap: 1.5,
-              py: 3,
-              borderTop: 1,
-              borderColor: 'divider',
-            }}
-          >
-            <Typography component="dt" variant="body2" color="text.secondary">
-              {label}
-            </Typography>
-            <Typography
-              component="dd"
-              variant="body2"
-              sx={{ m: 0, fontWeight: 600, overflowWrap: 'anywhere' }}
-            >
-              {value}
-            </Typography>
-          </Box>
-        ))}
-      </Box>
-    </Paper>
-  )
-}
 
 function availableActions(
   organization: OrganizationDetails,
@@ -210,7 +162,7 @@ export default function OrganizationPage({
     return (
       <Stack spacing={5}>
         {back}
-        <PlatformRequestError
+        <RequestError
           error={query.error}
           onRetry={() => void query.refetch()}
           loading={query.isFetching}
@@ -257,7 +209,7 @@ export default function OrganizationPage({
           },
         }}
       >
-        <Details
+        <DetailsPanel
           title="Organization details"
           rows={[
             ['Industry', organization.industry],
@@ -272,7 +224,7 @@ export default function OrganizationPage({
             ],
           ]}
         />
-        <Details
+        <DetailsPanel
           title="Initial administrator"
           rows={
             admin

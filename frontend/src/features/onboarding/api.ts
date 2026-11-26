@@ -74,3 +74,27 @@ export async function resetPassword(
     password_confirmation,
   })
 }
+
+export type InvitationPreview = {
+  organization: { name: string }
+  email_address: string
+  role: { name: string }
+}
+
+export async function previewInvitation(token: string) {
+  return readData<InvitationPreview>(
+    await mutate('/invitation_acceptance/preview', 'POST', { token }),
+  )
+}
+
+export async function acceptInvitation(
+  token: string,
+  details: {
+    first_name: string
+    last_name: string
+    password: string
+    password_confirmation: string
+  },
+) {
+  await mutate('/invitation_acceptance', 'POST', { token, ...details })
+}

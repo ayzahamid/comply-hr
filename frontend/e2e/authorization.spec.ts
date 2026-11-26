@@ -42,7 +42,7 @@ test('shows the coordinator role and denies protected role management', async ({
   expect(user.role).toMatchObject({ name: 'HR Coordinator' })
   expect(user.permissions).toContain('employees.update_general')
   expect(user.permissions).not.toContain('compensation.read')
-  await expect(page.getByText('HR Coordinator')).toBeVisible()
+  await expect(page.getByRole('main').getByText('HR Coordinator')).toBeVisible()
 
   const rejected = await page.request.post('/api/v1/roles', {
     data: { name: 'Unexpected role', permission_keys: ['employees.read'] },
@@ -88,7 +88,9 @@ test('applies and removes an override without a new login', async ({
     await login(page.request, generalistEmail)
     await login(admin.request, administratorEmail)
     await page.goto('/workspace')
-    await expect(page.getByText('HR Generalist')).toBeVisible()
+    await expect(
+      page.getByRole('main').getByText('HR Generalist'),
+    ).toBeVisible()
     const original = await currentUser(page)
     expect(original.permissions).toContain('compensation.read')
     const url = '/api/v1/users/' + original.id + '/permissions'
@@ -110,7 +112,9 @@ test('applies and removes an override without a new login', async ({
     })
     expect(inherit.ok()).toBe(true)
     expect((await currentUser(page)).permissions).toEqual(original.permissions)
-    await expect(page.getByText('HR Generalist')).toBeVisible()
+    await expect(
+      page.getByRole('main').getByText('HR Generalist'),
+    ).toBeVisible()
   } finally {
     await admin.close()
   }

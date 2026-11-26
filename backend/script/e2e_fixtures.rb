@@ -7,6 +7,7 @@ end
 email = "amina@browser.example.test"
 registration_email = "onboarding@browser.example.test"
 recovery_email = "recovery@browser.example.test"
+invitee_emails = %w[invitee revoked-invitee expired-invitee].map { |name| "#{name}@browser.example.test" }
 
 case ARGV.fetch(0)
 when "seed"
@@ -20,6 +21,9 @@ when "seed"
       tenant.roles.destroy_all
       tenant.destroy!
     end
+
+    Invitation.where(organization_id: Organization.where("slug LIKE 'browser-%'").select(:id)).delete_all
+    User.where(email_address: invitee_emails).destroy_all
 
     tenants = {
       "active" => [ "Harbor Works", "active" ],
@@ -53,8 +57,14 @@ when "seed"
         verified_at: Time.current, password: "browser-test-password-04")
       user.sessions.find_each(&:destroy!)
     end
+    organizations.each_value do |tenant|
+      tenant.roles.where(system_key: nil).find_each(&:destroy!)
+      Roles::ProvisionDefaultsService::DEFAULTS.each do |system_key, (_name, keys)|
+        tenant.roles.find_by!(system_key: system_key).permissions = Permission.where(key: keys)
+      end
+    end
   end
-  [ registration_email, recovery_email ].each do |address|
+  [ registration_email, recovery_email, *invitee_emails ].each do |address|
     path = Rails.root.join("tmp/e2e-mail", address)
     File.delete(path) if path.exist?
   end
@@ -68,6 +78,14 @@ when "onboarding_state"
     role: admin.role.name,
     default_roles: tenant.roles.order(:name).pluck(:name)
   }.to_json)
+when "expire_invitation"
+  Invitation.where(email_address: ARGV.fetch(1), status: "pending").sole.update!(expires_at: 1.minute.ago)
+when "invitation_state"
+  address = ARGV.fetch(1)
+  puts({ statuses: Invitation.where(email_address: address).order(:id).pluck(:status),
+         account: User.exists?(email_address: address) }.to_json)
+when "user_id"
+  puts User.find_by!(email_address: ARGV.fetch(1)).id
 when "expire", "revoke"
   session = User.find_by!(email_address: email).sessions.order(:id).last!
   if ARGV.fetch(0) == "expire"

@@ -24,7 +24,8 @@ import {
   type OrganizationFilters,
 } from './api'
 import OrganizationStatus from './OrganizationStatus'
-import PlatformRequestError from './PlatformRequestError'
+import PaginationBar from '../../app/PaginationBar'
+import RequestError from '../../app/RequestError'
 
 const initial: OrganizationFilters = { query: '', status: '', page: 1 }
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
@@ -127,7 +128,7 @@ export default function OrganizationsPage() {
         )}
         {query.isError && (
           <Box sx={{ p: 6 }}>
-            <PlatformRequestError
+            <RequestError
               error={query.error}
               onRetry={() => void query.refetch()}
               loading={query.isFetching}
@@ -226,49 +227,12 @@ export default function OrganizationsPage() {
             </Table>
           </TableContainer>
         )}
-        {pagination && pagination.total_count > 0 && (
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={3}
-            sx={{
-              alignItems: { xs: 'flex-start', sm: 'center' },
-              justifyContent: 'space-between',
-              p: { xs: 4, sm: 5 },
-            }}
-          >
-            <Typography role="status" variant="body2" color="text.secondary">
-              {pagination.total_pages > 1 &&
-                `Page ${pagination.page} of ${pagination.total_pages} · `}
-              {pagination.total_count}{' '}
-              {pagination.total_count === 1 ? 'organization' : 'organizations'}
-            </Typography>
-            {pagination.total_pages > 1 && (
-              <Stack direction="row" spacing={2}>
-                <Button
-                  aria-label="Previous page"
-                  variant="outlined"
-                  size="small"
-                  disabled={filters.page <= 1}
-                  onClick={() =>
-                    setFilters({ ...filters, page: filters.page - 1 })
-                  }
-                >
-                  Previous
-                </Button>
-                <Button
-                  aria-label="Next page"
-                  variant="outlined"
-                  size="small"
-                  disabled={filters.page >= pagination.total_pages}
-                  onClick={() =>
-                    setFilters({ ...filters, page: filters.page + 1 })
-                  }
-                >
-                  Next
-                </Button>
-              </Stack>
-            )}
-          </Stack>
+        {pagination && (
+          <PaginationBar
+            meta={pagination}
+            noun={['organization', 'organizations']}
+            onPage={(page) => setFilters({ ...filters, page })}
+          />
         )}
       </Paper>
     </Stack>

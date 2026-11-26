@@ -1,0 +1,18 @@
+class Organizations::UpdateService < ApplicationService
+  FIELDS = %w[name industry country_code reporting_currency].freeze
+
+  def call(actor:, attributes:)
+    Authorization::AccessChangeService.call(actor: actor, permission: "organization.update") do |organization, delegation|
+      # Phase 08 boundary: reject reporting_currency changes here once compensation records lock the currency.
+      organization.assign_attributes(attributes.slice(*FIELDS))
+      changes = organization.changes.slice(*FIELDS)
+      organization.save!
+      if changes.any?
+        Audit::RecordService.call(action: "organizations.updated", resource: organization, organization: organization,
+          actor: delegation.actor, metadata: { before: changes.transform_values(&:first),
+                                               after: changes.transform_values(&:last) })
+      end
+      organization
+    end
+  end
+end

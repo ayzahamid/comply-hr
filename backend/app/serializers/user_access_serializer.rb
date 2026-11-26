@@ -8,7 +8,7 @@ class UserAccessSerializer
     end
     {
       user_id: user.id,
-      role: role && { id: role.id, name: role.name },
+      role: role && { id: role.id, name: role.name, protected: role.protected_admin? },
       inherited_permissions: Authorization::OrganizationGrants.new(user).inherited_keys.sort,
       overrides: overrides,
       permissions: Authorization::ResolvePermissionsService.call(user: user).sort

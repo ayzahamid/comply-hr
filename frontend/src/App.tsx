@@ -13,6 +13,7 @@ import {
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ApiError } from './app/api'
+import AppShell from './app/AppShell'
 import {
   currentUser,
   signIn,
@@ -46,6 +47,10 @@ const ResetPasswordPage = lazy(
   () => import('./features/onboarding/ResetPasswordPage'),
 )
 const PlatformApp = lazy(() => import('./features/platform/PlatformApp'))
+const WorkspaceApp = lazy(() => import('./features/workspace/WorkspaceApp'))
+const AcceptInvitationPage = lazy(
+  () => import('./features/onboarding/AcceptInvitationPage'),
+)
 
 function discardPrivateData(client: QueryClient) {
   const otherQueries = {
@@ -161,20 +166,6 @@ export default function App() {
           }
         />
         <Route
-          path="/workspace"
-          element={
-            user ? (
-              canAccessPlatform ? (
-                <Navigate to={home} replace />
-              ) : (
-                <AccountPage user={user} onSignOut={handleSignOut} />
-              )
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
-        />
-        <Route
           path="/platform/*"
           element={
             user && canAccessPlatform ? (
@@ -196,8 +187,30 @@ export default function App() {
           element={<ResetPasswordPage onReset={() => updateSession(null)} />}
         />
         <Route
-          path="*"
-          element={<Navigate to={user ? home : '/login'} replace />}
+          path="/accept-invitation"
+          element={
+            <AcceptInvitationPage onAccepted={() => updateSession(null)} />
+          }
+        />
+        <Route
+          path="/*"
+          element={
+            user?.account_scope === 'organization' ? (
+              <WorkspaceApp user={user} signOut={handleSignOut} />
+            ) : user && !canAccessPlatform ? (
+              <AppShell
+                navigationLabel="Platform navigation"
+                items={[{ to: '/workspace', label: 'Your account' }]}
+                name={`${user.first_name} ${user.last_name}`}
+                detail="Platform administrator"
+                signOut={handleSignOut}
+              >
+                <AccountPage user={user} />
+              </AppShell>
+            ) : (
+              <Navigate to={user ? home : '/login'} replace />
+            )
+          }
         />
       </Routes>
     </Suspense>

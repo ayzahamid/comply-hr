@@ -21,11 +21,11 @@ case "${1:-}" in
   expire|revoke)
     exec bin/rails runner script/e2e_fixtures.rb "$1"
     ;;
-  onboarding_state)
+  onboarding_state|expire_invitation|invitation_state|user_id)
     exec bin/rails runner script/e2e_fixtures.rb "$@"
     ;;
   *)
-    echo "Usage: bash script/e2e {serve|expire|revoke|onboarding_state}" >&2
+    echo "Usage: bash script/e2e {serve|expire|revoke|onboarding_state|expire_invitation|invitation_state|user_id}" >&2
     exit 1
     ;;
 esac

@@ -36,6 +36,12 @@ RSpec.describe "Tenant authorization API", type: :request do
     expect(response).to have_http_status(:ok)
     expect(data.pluck("key")).to match_array(Authorization::Catalog::ORGANIZATION_KEYS)
     expect(data.find { |permission| permission["key"] == "roles.manage" }).to include("admin_only" => true)
+    expect(data.pluck("group").uniq).to eq([ "Employees", "Compensation", "Analytics", "Team management",
+      "Roles and permissions", "Departments and job titles", "Organization settings", "Audit" ])
+    expect(data.find { |permission| permission["key"] == "compensation.read" }).to eq("key" => "compensation.read",
+      "group" => "Compensation", "label" => "View compensation", "description" => "See employee salaries.",
+      "prerequisites" => [ "employees.read" ], "admin_only" => false)
+    expect(data).to all(include("label" => be_present, "description" => be_present))
 
     get "/api/v1/roles", params: { page: 2, per_page: 2 }
     expect(response).to have_http_status(:ok)
@@ -147,7 +153,10 @@ RSpec.describe "Tenant authorization API", type: :request do
 
     get "/api/v1/users/#{coordinator.id}/permissions"
     expect(response).to have_http_status(:ok)
-    expect(data.fetch("role")).to include("id" => generalist_role.id)
+    expect(data.fetch("role")).to eq("id" => generalist_role.id, "name" => "HR Generalist", "protected" => false)
+    get "/api/v1/users/#{admin.id}/permissions"
+    expect(data.fetch("role")).to include("protected" => true)
+    get "/api/v1/users/#{coordinator.id}/permissions"
     expect(data.fetch("inherited_permissions")).to include("compensation.read")
     expect(data.fetch("permissions")).to include("compensation.read")
     expect(data.fetch("overrides")).to eq({})

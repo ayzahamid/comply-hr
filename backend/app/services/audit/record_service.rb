@@ -47,6 +47,8 @@ class Audit::RecordService < ApplicationService
     when "users.reactivated"
       resource.is_a?(User) && values.keys.to_set == Set[:before, :after] && values[:before] == "inactive" &&
         %w[active pending_verification].include?(values[:after])
+    when "organizations.updated"
+      resource.is_a?(Organization) && organization_changes?(values)
     when "invitations.created"
       resource.is_a?(Invitation) && values == { role_id: resource.role_id, after: "pending" }
     when "invitations.resent"
@@ -77,6 +79,14 @@ class Audit::RecordService < ApplicationService
 
     event = Organizations::LifecycleTransition::AUDIT_ACTIONS.key(action)
     Organizations::LifecycleTransition::REASONS.fetch(event, {}).key?(values[:reason_code])
+  end
+
+  def organization_changes?(values)
+    return false unless values.keys.to_set == Set[:before, :after]
+
+    fields = values[:before].keys
+    fields.any? && fields == values[:after].keys && (fields - Organizations::UpdateService::FIELDS).empty? &&
+      values.values.all? { |changes| changes.values.all?(String) }
   end
 
   def override_values?(values)

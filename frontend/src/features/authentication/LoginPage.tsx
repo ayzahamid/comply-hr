@@ -50,7 +50,9 @@ export default function LoginPage({
   const { ref: passwordRef, ...passwordInput } = register('password')
   const [visible, setVisible] = useState(false)
   const [error, setError] = useState('')
-  const passwordChanged = useLocation().state?.passwordChanged === true
+  const { state } = useLocation()
+  const passwordChanged = state?.passwordChanged === true
+  const invitationAccepted = state?.invitationAccepted === true
   const errorRef = useRef<HTMLDivElement>(null)
   const submitting = useRef(false)
 
@@ -90,11 +92,15 @@ export default function LoginPage({
         }}
       >
         <Stack spacing={5}>
-          {passwordChanged && !error && !isSubmitting && (
-            <Alert severity="success">
-              Password updated. Sign in with your new password.
-            </Alert>
-          )}
+          {(passwordChanged || invitationAccepted) &&
+            !error &&
+            !isSubmitting && (
+              <Alert severity="success">
+                {invitationAccepted
+                  ? 'Your account is ready. Sign in with your new password.'
+                  : 'Password updated. Sign in with your new password.'}
+              </Alert>
+            )}
           {error && (
             <Alert severity="error" ref={errorRef} tabIndex={-1}>
               {error}
