@@ -6,6 +6,11 @@ gem "rails", "~> 8.0.4"
 gem "json", "~> 2.18"
 # Use postgresql as the database for Active Record
 gem "pg", "~> 1.1"
+gem "strong_migrations", "~> 2.8.0"
+
+gem "countries", "~> 8.1.0"
+gem "friendly_id", "~> 5.7.0"
+
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 
