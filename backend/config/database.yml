@@ -1,0 +1,41 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+
+local: &local
+  <<: *default
+  host: <%= ENV.fetch("DATABASE_HOST", "localhost") %>
+  port: <%= ENV.fetch("DATABASE_PORT", 5432) %>
+  username: <%= ENV.fetch("DATABASE_USERNAME", "postgres") %>
+  password: <%= ENV.fetch("DATABASE_PASSWORD", "postgres") %>
+
+development:
+  primary:
+    <<: *local
+    database: <%= ENV.fetch("DEVELOPMENT_DATABASE_NAME", "comply_hr_development") %>
+  queue:
+    <<: *local
+    database: <%= ENV.fetch("DEVELOPMENT_QUEUE_DATABASE_NAME", "comply_hr_development_queue") %>
+    migrations_paths: db/queue_migrate
+
+test:
+  <<: *local
+  database: <%= ENV.fetch("TEST_DATABASE_NAME", "comply_hr_test") %>
+
+production:
+  primary: &primary_production
+    <<: *default
+    host: <%= ENV["DATABASE_HOST"] %>
+    port: <%= ENV.fetch("DATABASE_PORT", 5432) %>
+    username: <%= ENV["DATABASE_USERNAME"] %>
+    password: <%= ENV["DATABASE_PASSWORD"] %>
+    database: <%= ENV.fetch("DATABASE_NAME", "comply_hr_production") %>
+  cache:
+    <<: *primary_production
+    database: <%= ENV.fetch("CACHE_DATABASE_NAME", "comply_hr_production_cache") %>
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_production
+    database: <%= ENV.fetch("QUEUE_DATABASE_NAME", "comply_hr_production_queue") %>
+    migrations_paths: db/queue_migrate
