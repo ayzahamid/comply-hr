@@ -7,10 +7,13 @@ class Roles::AssignService < ApplicationService
       delegation.require_keys!(Authorization::OrganizationGrants.role_keys(role))
       confirm_administrator_change!(target, role, confirm_administrator_change)
 
+      previous_role_id = target.role_id
       before = Authorization::OrganizationGrants.new(target).keys
       target.permission_overrides.destroy_all if role.protected_admin?
       target.update!(role: role)
       delegation.verify_transition!(target, before, Authorization::OrganizationGrants.new(target).keys)
+      Audit::RecordService.call(action: "users.role_assigned", resource: target, organization: organization,
+        actor: delegation.actor, metadata: { before: previous_role_id, after: role.id })
       target
     end
   end

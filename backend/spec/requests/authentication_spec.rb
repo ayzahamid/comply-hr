@@ -36,7 +36,7 @@ RSpec.describe "Authentication API", type: :request do
     expect(Array(response.headers["Set-Cookie"]).join).to match(/session_id=.*HttpOnly.*SameSite=Lax/i)
     data = response.parsed_body.fetch("data")
     expect(data.keys).to contain_exactly(
-      "id", "first_name", "last_name", "email_address", "account_scope", "organization", "role", "permissions"
+      "id", "first_name", "last_name", "email_address", "account_scope", "organization", "role", "permissions", "platform_permissions"
     )
     expect(data.fetch("organization")).to eq("id" => user.organization_id, "name" => user.organization.name)
     expect(data).to include("role" => nil, "permissions" => [])

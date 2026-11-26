@@ -26,6 +26,16 @@ RSpec.describe "Authentication services" do
       }.not_to change(Session, :count)
     end
 
+    it "does not start a session if the authenticated credential changed before the write" do
+      user = create(:user)
+      authenticated_snapshot = User.find(user.id)
+      user.update!(password: "new-synthetic-password")
+      allow(User).to receive(:authenticate_by).and_return(authenticated_snapshot)
+
+      expect(Authentication::LoginService.call(email_address: user.email_address, password: "synthetic-password-04")).to be_nil
+      expect(user.sessions).to be_empty
+    end
+
     %w[pending rejected suspended].each do |status|
       it "rejects an otherwise eligible account in a #{status} organization" do
         user = create(:user, organization: create(:organization, status: status))
@@ -69,10 +79,11 @@ RSpec.describe "Authentication services" do
     end
 
     it "does not revive an existing session when its organization is reactivated" do
-      session
+      organization = create(:organization, :with_initial_admin, status: "active")
+      session = organization.initial_admin.sessions.create!(expires_at: 12.hours.from_now)
       travel 1.minute do
-        Organizations::SuspendService.call(organization_id: user.organization_id)
-        Organizations::ReactivateService.call(organization_id: user.organization_id)
+        Organizations::SuspendService.call(organization_id: organization.id)
+        Organizations::ReactivateService.call(organization_id: organization.id)
         expect(Authentication::ResolveSessionService.call(session_id: session.id)).to be_nil
       end
     end

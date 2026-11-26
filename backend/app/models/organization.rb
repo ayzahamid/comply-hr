@@ -2,6 +2,8 @@ class Organization < ApplicationRecord
   extend FriendlyId
 
   has_many :roles, dependent: :restrict_with_exception
+  has_many :users, dependent: :restrict_with_exception
+  belongs_to :initial_admin, class_name: "User", optional: true
 
   MAX_SLUG_LENGTH = 80
   REPORTING_CURRENCIES = %w[USD EUR GBP PKR JPY].freeze
@@ -25,6 +27,7 @@ class Organization < ApplicationRecord
   validates :industry, presence: true, length: { maximum: 100 }
   validates :country_code, presence: true, inclusion: { in: COUNTRY_CODES, allow_blank: true }
   validates :reporting_currency, presence: true, inclusion: { in: REPORTING_CURRENCIES, allow_blank: true }
+  validate :initial_admin_belongs_to_organization
 
   def normalize_friendly_id(value)
     super(value.to_s.tr("_", " ")).delete_suffix("-")
@@ -32,5 +35,11 @@ class Organization < ApplicationRecord
 
   def resolve_friendly_id_conflict(candidates)
     super.squeeze("-")
+  end
+
+  private
+
+  def initial_admin_belongs_to_organization
+    errors.add(:initial_admin, :invalid) if initial_admin && initial_admin.organization_id != id
   end
 end

@@ -15,8 +15,13 @@ class Roles::SaveService < ApplicationService
         raise Authorization::ChangeError.new("validation_failed", "Choose permissions from the supported catalog.")
       end
 
+      original_keys = Authorization::OrganizationGrants.role_keys(role)
       role.save!
       replace_grants(role, permissions, delegation)
+      action = role_id ? "roles.updated" : "roles.created"
+      metadata = role_id ? { before: original_keys.sort, after: keys.sort } : { after: keys.sort }
+      Audit::RecordService.call(action: action, resource: role, organization: organization,
+        actor: delegation.actor, metadata: metadata)
       role
     end
   end

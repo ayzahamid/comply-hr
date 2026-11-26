@@ -5,7 +5,7 @@ RSpec.describe "Concurrent organization lifecycle operations", type: :service do
   self.use_transactional_tests = false
 
   it "rejects a concurrent rejection after approval commits" do
-    organization = create(:organization)
+    organization = create(:organization, :with_initial_admin)
     rejection = nil
     contender_pid = Queue.new
 
@@ -35,6 +35,12 @@ RSpec.describe "Concurrent organization lifecycle operations", type: :service do
     expect(organization.reload.status).to eq("active")
   ensure
     rejection&.join(5)
-    organization&.destroy!
+    if organization
+      AuditLog.for_organization(organization).delete_all
+      organization.update!(initial_admin: nil)
+      organization.users.destroy_all
+      organization.roles.destroy_all
+      organization.destroy!
+    end
   end
 end

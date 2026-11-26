@@ -4,7 +4,7 @@ RSpec.describe "Organization lifecycle services", type: :service do
   include ActiveSupport::Testing::TimeHelpers
 
   it "approves a pending organization and records when the status changed" do
-    organization = create(:organization)
+    organization = create(:organization, :with_initial_admin)
 
     freeze_time do
       result = Organizations::ApproveService.call(organization_id: organization.id)
@@ -55,7 +55,7 @@ RSpec.describe "Organization lifecycle services", type: :service do
   end
 
   it "reactivates a suspended organization" do
-    organization = create(:organization, status: "suspended", status_changed_at: 1.day.ago)
+    organization = create(:organization, :with_initial_admin, status: "suspended", status_changed_at: 1.day.ago)
 
     freeze_time do
       result = Organizations::ReactivateService.call(organization_id: organization.id)

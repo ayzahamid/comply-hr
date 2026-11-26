@@ -42,14 +42,6 @@ class Api::V1::RolesController < Api::V1::AuthorizedController
 
   private
 
-  def pagination
-    page = Integer(params.fetch(:page, "1").to_s, 10, exception: false)
-    per_page = Integer(params.fetch(:per_page, "25").to_s, 10, exception: false)
-    invalid_parameters! unless page&.between?(1, 2_147_483_647) && per_page&.between?(1, 100)
-
-    [ page, per_page ]
-  end
-
   def permission_keys!(fields)
     keys = fields["permission_keys"]
     invalid_parameters! unless keys.is_a?(Array) && keys.all?(String)

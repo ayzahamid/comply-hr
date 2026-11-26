@@ -14,13 +14,15 @@ class UserPermissions::UpdateService < ApplicationService
       end
 
       before = Authorization::OrganizationGrants.new(target).keys
-      apply_overrides(target, overrides, permissions)
+      previous_overrides = apply_overrides(target, overrides, permissions)
       after = Authorization::OrganizationGrants.new(target).keys
       unless overrides.all? { |key, effect| effect != "allow" || after.include?(key) }
         raise Authorization::ChangeError.new("validation_failed", "Assign a role and include the prerequisites for explicit allowances.")
       end
 
       delegation.verify_transition!(target, before, after)
+      Audit::RecordService.call(action: "users.overrides_updated", resource: target, organization: organization,
+        actor: delegation.actor, metadata: { before: previous_overrides, after: overrides })
       target
     end
   end
@@ -29,6 +31,7 @@ class UserPermissions::UpdateService < ApplicationService
 
   def apply_overrides(target, overrides, permissions)
     existing = target.permission_overrides.index_by { |override| override.permission.key }
+    previous = overrides.keys.index_with { |key| existing[key]&.effect || "inherit" }
     overrides.each do |key, effect|
       if effect == "inherit"
         existing[key]&.destroy!
@@ -38,5 +41,6 @@ class UserPermissions::UpdateService < ApplicationService
       end
     end
     target.permission_overrides.reload
+    previous
   end
 end

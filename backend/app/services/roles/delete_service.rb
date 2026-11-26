@@ -6,8 +6,12 @@ class Roles::DeleteService < ApplicationService
         raise Authorization::ChangeError.new("role_in_use", "Built-in and assigned roles cannot be deleted.")
       end
 
-      delegation.require_keys!(Authorization::OrganizationGrants.role_keys(role))
+      keys = Authorization::OrganizationGrants.role_keys(role)
+      delegation.require_keys!(keys)
       role.destroy!
+      Audit::RecordService.call(action: "roles.deleted", resource: role, organization: organization,
+        actor: delegation.actor, metadata: { before: keys.sort })
+      role
     end
   end
 end

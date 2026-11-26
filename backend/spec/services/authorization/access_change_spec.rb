@@ -40,6 +40,7 @@ RSpec.describe "Concurrent administrative changes", type: :service do
     expect(second.reload.role).to eq(coordinator_role)
   ensure
     contender&.join(5)
+    AuditLog.for_organization(organization).delete_all
     User.where(organization: organization).destroy_all if organization
     organization&.roles&.destroy_all
     organization&.destroy!

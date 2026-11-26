@@ -55,6 +55,7 @@ RSpec.describe "Tenant authorization API", type: :request do
     expect(response).to have_http_status(:created)
     expect(data).to include("built_in" => false, "protected" => false)
     id = data.fetch("id")
+    creation_request_id = response.headers.fetch("X-Request-Id")
 
     mutate(:patch, "/roles/#{id}", permission_keys: %w[employees.read compensation.read])
     expect(response).to have_http_status(:ok)
@@ -63,6 +64,19 @@ RSpec.describe "Tenant authorization API", type: :request do
     mutate(:delete, "/roles/#{id}")
     expect(response).to have_http_status(:no_content)
     expect(organization.roles.exists?(id)).to be(false)
+    events = AuditLog.for_organization(organization).where(resource_type: "Role", resource_id: id).order(:id)
+    expect(events.pluck(:action)).to eq(%w[roles.created roles.updated roles.deleted])
+    expect(events.second.metadata).to eq("before" => [ "employees.read" ], "after" => %w[compensation.read employees.read])
+    expect(events.first).to have_attributes(actor_id: admin.id, request_id: creation_request_id)
+  end
+
+  it "rolls back an administrative mutation if its audit event fails" do
+    sign_in(admin)
+    allow(AuditLog).to receive(:create!).and_raise(ActiveRecord::RecordInvalid.new(AuditLog.new))
+
+    mutate(:post, "/roles", name: "Unrecorded role", permission_keys: [ "employees.read" ])
+    expect(organization.roles.exists?(name: "Unrecorded role")).to be(false)
+    expect(AuditLog.for_organization(organization)).to be_empty
   end
 
   it "rejects unknown, incomplete, platform, or admin-exclusive role grants" do
@@ -126,6 +140,10 @@ RSpec.describe "Tenant authorization API", type: :request do
     mutate(:patch, "/users/#{coordinator.id}/role", role_id: generalist_role.id)
     expect(response).to have_http_status(:ok)
     expect(coordinator.reload.role).to eq(generalist_role)
+    expect(AuditLog.for_organization(organization).last).to have_attributes(
+      action: "users.role_assigned", resource_id: coordinator.id,
+      metadata: { "before" => coordinator_role.id, "after" => generalist_role.id }
+    )
 
     get "/api/v1/users/#{coordinator.id}/permissions"
     expect(response).to have_http_status(:ok)
@@ -152,6 +170,10 @@ RSpec.describe "Tenant authorization API", type: :request do
     expect(response).to have_http_status(:ok)
     expect(data.fetch("permissions")).to include("employees.update_general")
     expect(coordinator.permission_overrides.reload.count).to eq(1)
+    expect(AuditLog.for_organization(organization).pluck(:action)).to eq(%w[users.overrides_updated users.overrides_updated])
+    expect(AuditLog.for_organization(organization).last.metadata).to eq(
+      "before" => { "employees.update_general" => "deny" }, "after" => { "employees.update_general" => "inherit" }
+    )
   end
 
   it "refuses nondelegable or self-directed access changes" do

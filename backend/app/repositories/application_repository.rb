@@ -1,0 +1,2 @@
+class ApplicationRepository < ApplicationService
+end

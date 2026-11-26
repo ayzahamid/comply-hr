@@ -28,7 +28,9 @@ RSpec.describe "Effective organization permissions" do
       role.role_permissions.build(permission: permission).save!(validate: false)
     end
     expect(effective_permissions).not_to include("retired.capability", "platform.organizations.read")
-    expect(Authorization::ResolvePermissionsService.call(user: create(:user, :platform))).to be_empty
+    expect(Authorization::ResolvePermissionsService.call(user: create(:user, :platform))).to match_array(
+      Authorization::Catalog::PLATFORM_KEYS
+    )
   end
 
   it "defaults to denial for missing roles and ineligible accounts or organizations" do

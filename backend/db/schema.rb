@@ -10,9 +10,25 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_26_150400) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_26_160200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "audit_logs", force: :cascade do |t|
+    t.bigint "organization_id"
+    t.bigint "actor_id"
+    t.bigint "effective_user_id"
+    t.string "action", null: false
+    t.string "resource_type", null: false
+    t.bigint "resource_id", null: false
+    t.datetime "occurred_at", null: false
+    t.string "request_id"
+    t.jsonb "metadata", default: {}, null: false
+    t.index ["actor_id"], name: "index_audit_logs_on_actor_id"
+    t.index ["effective_user_id"], name: "index_audit_logs_on_effective_user_id"
+    t.index ["occurred_at", "id"], name: "index_audit_logs_on_occurred_at_and_id"
+    t.index ["organization_id", "occurred_at", "id"], name: "index_audit_logs_on_organization_id_and_occurred_at_and_id"
+  end
 
   create_table "organizations", force: :cascade do |t|
     t.string "name", null: false
@@ -24,6 +40,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_150400) do
     t.datetime "status_changed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "initial_admin_id"
     t.index ["slug"], name: "index_organizations_on_slug", unique: true
     t.index ["status", "created_at"], name: "index_organizations_on_status_and_created_at"
   end
@@ -99,6 +116,10 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_26_150400) do
     t.check_constraint "role_id IS NULL OR organization_id IS NOT NULL AND account_scope::text = 'organization'::text", name: "users_role_requires_tenant"
   end
 
+  add_foreign_key "audit_logs", "organizations"
+  add_foreign_key "audit_logs", "users", column: "actor_id", on_delete: :nullify
+  add_foreign_key "audit_logs", "users", column: "effective_user_id", on_delete: :nullify
+  add_foreign_key "organizations", "users", column: ["id", "initial_admin_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "role_permissions", "permissions"
   add_foreign_key "role_permissions", "roles"
   add_foreign_key "roles", "organizations"

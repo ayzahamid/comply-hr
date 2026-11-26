@@ -10,11 +10,27 @@ Rails.application.routes.draw do
       get "csrf", to: "sessions#csrf"
       get "me", to: "sessions#show"
       resource :session, only: %i[ create destroy ]
+      get "registration_options", to: "organization_registrations#options"
+      get "registration_status", to: "organization_registrations#show"
+      post "organization_registrations", to: "organization_registrations#create"
+      post "email_verification", to: "email_verifications#create"
+      post "email_verification/resend", to: "email_verifications#resend"
+      post "password_resets", to: "password_resets#create"
+      patch "password_reset", to: "password_resets#update"
       resources :permissions, only: :index
       resources :roles, only: %i[ index show create update destroy ]
       patch "users/:id/role", to: "user_access#update_role"
       get "users/:id/permissions", to: "user_access#show_permissions"
       patch "users/:id/permissions", to: "user_access#update_permissions"
+
+      namespace :platform do
+        resources :organizations, only: %i[ index show ] do
+          post :approve, on: :member
+          post :reject, on: :member
+          post :suspend, on: :member
+          post :reactivate, on: :member
+        end
+      end
     end
   end
 
