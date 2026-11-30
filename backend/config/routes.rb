@@ -42,7 +42,9 @@ Rails.application.routes.draw do
       get "dashboard/workforce", to: "workforce_dashboards#show"
 
       namespace :platform do
+        get "overview", to: "overview#show"
         resources :organizations, only: %i[ index show ] do
+          get :users, on: :member
           post :approve, on: :member
           post :reject, on: :member
           post :suspend, on: :member

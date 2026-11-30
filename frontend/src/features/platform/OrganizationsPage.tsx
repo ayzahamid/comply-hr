@@ -26,6 +26,7 @@ import {
 import OrganizationStatus from './OrganizationStatus'
 import PaginationBar from '../../app/PaginationBar'
 import RequestError from '../../app/RequestError'
+import PlatformSummary from './PlatformSummary'
 
 const initial: OrganizationFilters = { query: '', status: '', page: 1 }
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
@@ -58,6 +59,7 @@ export default function OrganizationsPage() {
           Review registrations and manage organization access.
         </Typography>
       </Stack>
+      <PlatformSummary />
       <Paper variant="outlined" sx={{ minWidth: 0, overflow: 'hidden' }}>
         <Box
           component="form"

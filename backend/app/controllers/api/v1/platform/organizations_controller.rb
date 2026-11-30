@@ -17,6 +17,12 @@ class Api::V1::Platform::OrganizationsController < Api::V1::AuthorizedController
     authorize [ :platform, @organization ]
   end
 
+  def users
+    authorize [ :platform, @organization ]
+    @members = Platform::OrganizationMembersService.call(organization: @organization,
+      filters: query_params(:page, :per_page))
+  end
+
   def approve
     authorize [ :platform, @organization ]
     @organization = Organizations::ApproveService.call(organization_id: @organization.id, actor: current_user,

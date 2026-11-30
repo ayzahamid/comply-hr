@@ -35,6 +35,8 @@ export type OrganizationDetails = OrganizationRow & {
     verified: boolean
   } | null
   approval_ready: boolean
+  team_count: number
+  employee_count: number
   lifecycle_reasons: Partial<Record<LifecycleAction, Record<string, string>>>
 }
 
@@ -86,4 +88,51 @@ export async function updateOrganization(
       reason ? { reason_code: reason } : {},
     ),
   )
+}
+
+export type PlatformOverview = {
+  organizations: Record<'total' | OrganizationStatus, number>
+  members: number
+  employees: number
+}
+
+export type OrganizationMember = {
+  id: number
+  first_name: string
+  last_name: string
+  email_address: string
+  role: { id: number; name: string } | null
+  status: 'active' | 'pending_verification' | 'inactive'
+  verified: boolean
+  created_at: string
+}
+
+export const overviewKey = ['platform-overview'] as const
+export const membersKey = (id: string) =>
+  ['platform-organization-members', id] as const
+
+export async function getOverview(signal: AbortSignal) {
+  return readData<PlatformOverview>(
+    await request('/platform/overview', { signal }),
+  )
+}
+
+export async function listOrganizationMembers(
+  id: string,
+  page: number,
+  signal: AbortSignal,
+) {
+  const response = await request(
+    `${path}/${encodeURIComponent(id)}/users?page=${page}`,
+    { signal },
+  )
+  return (await response.json()) as {
+    data: OrganizationMember[]
+    meta: {
+      page: number
+      per_page: number
+      total_count: number
+      total_pages: number
+    }
+  }
 }

@@ -459,6 +459,20 @@ describe('platform organization administration', () => {
 
   it('opens the platform list with real rows and applies search, status and pagination', async () => {
     const listing = vi.fn(async (path: string) => {
+      if (path === '/api/v1/platform/overview')
+        return json({
+          data: {
+            organizations: {
+              total: 1,
+              pending: 1,
+              active: 0,
+              rejected: 0,
+              suspended: 0,
+            },
+            members: 1,
+            employees: 0,
+          },
+        })
       const page = new URL(path, 'http://localhost').searchParams.get('page')
       return json({
         data: [organization],

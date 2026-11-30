@@ -27,11 +27,13 @@ import {
   type LifecycleAction,
   type OrganizationDetails,
 } from './api'
+import OrganizationMembers from './OrganizationMembers'
 import OrganizationStatus from './OrganizationStatus'
 import DetailsPanel from '../../app/DetailsPanel'
 import RequestError from '../../app/RequestError'
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' })
+const count = new Intl.NumberFormat()
 
 const actions = {
   approve: {
@@ -215,6 +217,8 @@ export default function OrganizationPage({
             ['Industry', organization.industry],
             ['Country', organization.country_name],
             ['Reporting currency', organization.reporting_currency],
+            ['Team members', count.format(organization.team_count)],
+            ['Employees', count.format(organization.employee_count)],
             ['Registered', date.format(new Date(organization.created_at))],
             [
               'Last status change',
@@ -240,6 +244,9 @@ export default function OrganizationPage({
           }
         />
       </Box>
+      {hasPermission(user, 'platform.users.read') && (
+        <OrganizationMembers id={id} />
+      )}
       {(organization.status === 'pending' || available.length > 0) && (
         <Paper
           component="section"

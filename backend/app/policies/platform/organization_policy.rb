@@ -2,6 +2,7 @@ class Platform::OrganizationPolicy < ApplicationPolicy
   READ = "platform.organizations.read".freeze
   REVIEW = "platform.organizations.review".freeze
   MANAGE_STATUS = "platform.organizations.manage_status".freeze
+  USERS_READ = "platform.users.read".freeze
 
   class Scope < ApplicationPolicy::Scope
     def resolve
@@ -13,6 +14,10 @@ class Platform::OrganizationPolicy < ApplicationPolicy
     allowed?(READ)
   end
   alias_method :show?, :index?
+
+  def users?
+    allowed?(READ) && allowed?(USERS_READ)
+  end
 
   def approve?
     allowed?(REVIEW)
