@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_27_090300) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_30_090100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -140,7 +140,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_27_090300) do
     t.datetime "revoked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "impersonated_user_id"
+    t.datetime "impersonation_started_at"
+    t.datetime "impersonation_expires_at"
+    t.string "impersonation_reason"
     t.index ["expires_at"], name: "index_sessions_on_expires_at"
+    t.index ["impersonated_user_id"], name: "index_sessions_on_impersonated_user_id"
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
@@ -192,6 +197,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_27_090300) do
   add_foreign_key "role_permissions", "roles"
   add_foreign_key "roles", "organizations"
   add_foreign_key "sessions", "users"
+  add_foreign_key "sessions", "users", column: "impersonated_user_id", on_delete: :cascade
   add_foreign_key "user_permission_overrides", "permissions"
   add_foreign_key "user_permission_overrides", "users", column: ["organization_id", "user_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "users", "organizations"

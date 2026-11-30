@@ -243,6 +243,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           padding: '14px 24px',
+          flexWrap: 'wrap',
           gap: 8,
           borderTop: '1px solid #EAECF0',
           backgroundColor: brand.subtle,

@@ -138,7 +138,7 @@ function NameDialog({
             />
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: 5, pb: 5, flexWrap: 'wrap', gap: 2 }}>
+        <DialogActions>
           <Button disabled={isSubmitting} onClick={onClose}>
             Cancel
           </Button>
@@ -207,7 +207,7 @@ function DeleteDialog({
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 5, pb: 5, flexWrap: 'wrap', gap: 2 }}>
+      <DialogActions>
         <Button autoFocus disabled={pending} onClick={onClose}>
           Cancel
         </Button>

@@ -1,6 +1,4 @@
 class Api::V1::InvitationAcceptancesController < Api::V1::BaseController
-  include SessionAuthentication
-
   FIELDS = %w[token first_name last_name password password_confirmation].freeze
 
   rate_limit to: 20, within: 10.minutes, with: -> { render_rate_limit(10.minutes) }

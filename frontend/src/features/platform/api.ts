@@ -1,4 +1,5 @@
 import { mutate, readData, request } from '../../app/api'
+import type { AuthenticatedUser } from '../authentication/api'
 
 export const organizationStatuses = [
   'pending',
@@ -38,6 +39,7 @@ export type OrganizationDetails = OrganizationRow & {
   team_count: number
   employee_count: number
   lifecycle_reasons: Partial<Record<LifecycleAction, Record<string, string>>>
+  impersonation_reasons: Record<string, string>
 }
 
 export type OrganizationFilters = {
@@ -114,6 +116,26 @@ export const membersKey = (id: string) =>
 export async function getOverview(signal: AbortSignal) {
   return readData<PlatformOverview>(
     await request('/platform/overview', { signal }),
+  )
+}
+
+export async function startImpersonation(
+  userId: number,
+  reasonCode: string,
+  password: string,
+) {
+  return readData<AuthenticatedUser>(
+    await mutate('/platform/impersonation', 'POST', {
+      user_id: userId,
+      reason_code: reasonCode,
+      password,
+    }),
+  )
+}
+
+export async function exitImpersonation() {
+  return readData<AuthenticatedUser>(
+    await mutate('/platform/impersonation', 'DELETE'),
   )
 }
 

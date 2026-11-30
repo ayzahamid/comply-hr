@@ -88,8 +88,10 @@ function availableActions(
 
 export default function OrganizationPage({
   user,
+  onImpersonate,
 }: {
   user: AuthenticatedUser
+  onImpersonate: (user: AuthenticatedUser) => Promise<void>
 }) {
   const id = useParams().id ?? ''
   const client = useQueryClient()
@@ -245,7 +247,15 @@ export default function OrganizationPage({
         />
       </Box>
       {hasPermission(user, 'platform.users.read') && (
-        <OrganizationMembers id={id} />
+        <OrganizationMembers
+          id={id}
+          organization={organization}
+          onImpersonate={
+            hasPermission(user, 'platform.impersonation.start')
+              ? onImpersonate
+              : undefined
+          }
+        />
       )}
       {(organization.status === 'pending' || available.length > 0) && (
         <Paper
@@ -330,7 +340,7 @@ export default function OrganizationPage({
               {error && <Alert severity="error">{error}</Alert>}
             </Stack>
           </DialogContent>
-          <DialogActions sx={{ px: 5, pb: 5, flexWrap: 'wrap', gap: 2 }}>
+          <DialogActions>
             <Button
               autoFocus
               disabled={mutation.isPending}

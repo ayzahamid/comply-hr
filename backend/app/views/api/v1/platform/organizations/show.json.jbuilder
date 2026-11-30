@@ -12,6 +12,7 @@ json.data do
     json.initial_admin nil
   end
   json.lifecycle_reasons Organizations::LifecycleTransition::REASONS
+  json.impersonation_reasons Impersonation::StartService::REASONS
   json.team_count @organization.users.count
   json.employee_count @organization.employees.count
 end

@@ -1,6 +1,4 @@
 class Api::V1::PasswordResetsController < Api::V1::BaseController
-  include SessionAuthentication
-
   rate_limit to: 12, within: 15.minutes, name: "ip", only: :create, with: -> { render_rate_limit(15.minutes) }
   rate_limit to: 4, within: 15.minutes, name: "account", only: :create, by: -> { account_rate_key },
     with: -> { render_rate_limit(15.minutes) }

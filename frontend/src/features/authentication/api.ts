@@ -9,8 +9,17 @@ type UserIdentity = {
 
 type NamedRecord = { id: number; name: string }
 
-export type AuthenticatedUser = UserIdentity &
-  (
+// Present while a platform administrator views the tenant app as this user.
+export type ImpersonationState = {
+  actor: { first_name: string; last_name: string }
+  started_at: string
+  expires_at: string
+  reason_code: string
+}
+
+export type AuthenticatedUser = UserIdentity & {
+  impersonation?: ImpersonationState | null
+} & (
     | {
         account_scope: 'organization'
         organization: NamedRecord & { reporting_currency: string }

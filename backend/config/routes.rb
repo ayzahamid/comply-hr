@@ -43,6 +43,7 @@ Rails.application.routes.draw do
 
       namespace :platform do
         get "overview", to: "overview#show"
+        resource :impersonation, only: %i[ create destroy ]
         resources :organizations, only: %i[ index show ] do
           get :users, on: :member
           post :approve, on: :member

@@ -68,6 +68,12 @@ class Audit::RecordService < ApplicationService
         (values[:fields] - Employees::UpdateService::FIELDS).empty?
     when "employees.compensation_updated"
       resource.is_a?(Employee) && values.empty?
+    when "platform.impersonation_started"
+      resource.is_a?(User) && resource.account_organization? && values.keys == [ :reason_code ] &&
+        Impersonation::StartService::REASONS.key?(values[:reason_code])
+    when "platform.impersonation_ended"
+      resource.is_a?(User) && resource.account_organization? && values.keys == [ :reason ] &&
+        Impersonation::EndService::REASONS.include?(values[:reason])
     when *Organizations::LifecycleTransition::AUDIT_ACTIONS.values
       resource.is_a?(Organization) && lifecycle_metadata?(action, values)
     else

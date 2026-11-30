@@ -10,7 +10,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ApiError } from './app/api'
 import AppShell from './app/AppShell'
@@ -25,6 +25,7 @@ import AccountPage from './features/authentication/AccountPage'
 import AuthFrame from './features/authentication/AuthFrame'
 import LoginPage from './features/authentication/LoginPage'
 import { hasPermission } from './features/authentication/permissions'
+import { exitImpersonation } from './features/platform/api'
 
 const sessionKey = ['session'] as const
 const restrictedCodes = new Set([
@@ -72,13 +73,21 @@ export default function App() {
     retry: false,
   })
 
+  // Where the redirect after an identity switch lands. The session query renders the new identity a
+  // moment after it is set, so the route fallbacks read this instead of racing an explicit navigation.
+  const [destination, setDestination] = useState<string | null>(null)
+
   useEffect(() => {
     if (session.data === null) discardPrivateData(client)
   }, [client, session.data])
 
-  async function updateSession(user: AuthenticatedUser | null) {
+  async function updateSession(
+    user: AuthenticatedUser | null,
+    nextDestination: string | null = null,
+  ) {
     await client.cancelQueries({ queryKey: sessionKey, exact: true })
     discardPrivateData(client)
+    setDestination(nextDestination)
     client.setQueryData(sessionKey, user)
   }
 
@@ -144,6 +153,49 @@ export default function App() {
   }
 
   const user = session.data
+
+  async function handleImpersonationStart(target: AuthenticatedUser) {
+    await updateSession(
+      target,
+      hasPermission(target, 'analytics.workforce.read')
+        ? '/dashboard'
+        : '/workspace',
+    )
+  }
+
+  // Returns to the organization that was being viewed, or to sign in when the actor's own session ended.
+  async function returnFromImpersonation(actor: AuthenticatedUser | null) {
+    const organizationId = user?.organization?.id
+    await updateSession(
+      actor,
+      organizationId ? `/platform/organizations/${organizationId}` : null,
+    )
+  }
+
+  async function handleImpersonationExit() {
+    let actor: AuthenticatedUser | null
+    try {
+      actor = await exitImpersonation()
+    } catch (error) {
+      // The view already ended elsewhere, so continue with whatever session remains.
+      if (!(
+        error instanceof ApiError && [401, 403, 409].includes(error.status)
+      ))
+        throw error
+      actor = await currentUser(new AbortController().signal)
+    }
+    await returnFromImpersonation(actor)
+  }
+
+  async function handleImpersonationExpired() {
+    try {
+      const current = await currentUser(new AbortController().signal)
+      if (!current?.impersonation) await returnFromImpersonation(current)
+    } catch {
+      void session.refetch()
+    }
+  }
+
   const canAccessPlatform = hasPermission(user, 'platform.organizations.read')
   const home = canAccessPlatform
     ? '/platform/organizations'
@@ -173,9 +225,16 @@ export default function App() {
           path="/platform/*"
           element={
             user && canAccessPlatform ? (
-              <PlatformApp user={user} signOut={handleSignOut} />
+              <PlatformApp
+                user={user}
+                signOut={handleSignOut}
+                onImpersonate={handleImpersonationStart}
+              />
             ) : (
-              <Navigate to={user ? '/workspace' : '/login'} replace />
+              <Navigate
+                to={user ? (destination ?? '/workspace') : '/login'}
+                replace
+              />
             )
           }
         />
@@ -200,7 +259,12 @@ export default function App() {
           path="/*"
           element={
             user?.account_scope === 'organization' ? (
-              <WorkspaceApp user={user} signOut={handleSignOut} />
+              <WorkspaceApp
+                user={user}
+                signOut={handleSignOut}
+                exitImpersonation={handleImpersonationExit}
+                impersonationExpired={() => void handleImpersonationExpired()}
+              />
             ) : user && !canAccessPlatform ? (
               <AppShell
                 navigationLabel="Platform navigation"
@@ -212,7 +276,7 @@ export default function App() {
                 <AccountPage user={user} />
               </AppShell>
             ) : (
-              <Navigate to={user ? home : '/login'} replace />
+              <Navigate to={user ? (destination ?? home) : '/login'} replace />
             )
           }
         />

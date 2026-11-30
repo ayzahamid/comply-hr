@@ -1,7 +1,10 @@
 class Api::V1::BaseController < ApplicationController
+  include SessionAuthentication
+
   wrap_parameters false
   before_action :prevent_caching, prepend: true
   before_action :use_json_format
+  before_action :reject_writes_while_impersonating
 
   rescue_from ActiveRecord::RecordInvalid do |error|
     if error.record.is_a?(AuditLog)
@@ -12,7 +15,8 @@ class Api::V1::BaseController < ApplicationController
   end
 
   rescue_from Authorization::ChangeError do |error|
-    status = %w[validation_failed email_unavailable].include?(error.code) ? :unprocessable_content : :conflict
+    unprocessable = %w[validation_failed email_unavailable reauthentication_failed].include?(error.code)
+    status = unprocessable ? :unprocessable_content : :conflict
     render_error(status, error.code, error.message)
   end
 
@@ -38,6 +42,14 @@ class Api::V1::BaseController < ApplicationController
   # Responses are JSON views whatever the Accept header or path extension asks for.
   def use_json_format
     request.format = :json
+  end
+
+  # Impersonation is read-only on every API route. Only leaving it (exit or sign out) skips this check.
+  def reject_writes_while_impersonating
+    return if request.get? || request.head?
+    return unless signed_session_id && resume_session&.impersonating?
+
+    render_error(:forbidden, "impersonation_read_only", "Viewing as another user is read-only.")
   end
 
   # Write contracts cover the JSON body only, so route and query parameters never count as submitted fields.

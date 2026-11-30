@@ -342,7 +342,7 @@ export default function MemberPage({ user }: { user: AuthenticatedUser }) {
               {error && <Alert severity="error">{error}</Alert>}
             </Stack>
           </DialogContent>
-          <DialogActions sx={{ px: 5, pb: 5, flexWrap: 'wrap', gap: 2 }}>
+          <DialogActions>
             <Button
               autoFocus
               disabled={pending}

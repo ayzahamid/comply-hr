@@ -63,4 +63,28 @@ RSpec.describe "Audit recording" do
       .to raise_error(ArgumentError)
     expect(AuditLog.count).to eq(4)
   end
+
+  it "allows impersonation events with an allowlisted reason only, attributed to both actor and target" do
+    platform_admin = create(:user, :platform)
+    record = ->(action, metadata, resource = actor) do
+      Audit::RecordService.call(action: action, resource: resource, organization: resource.organization,
+        actor: platform_admin, effective_user: resource, metadata: metadata)
+    end
+
+    record.call("platform.impersonation_started", { reason_code: "support_request" })
+    record.call("platform.impersonation_ended", { reason: "expired" })
+    expect(AuditLog.pluck(:actor_id, :effective_user_id).uniq).to eq([ [ platform_admin.id, actor.id ] ])
+
+    [
+      [ "platform.impersonation_started", { reason_code: "curiosity" } ],
+      [ "platform.impersonation_started", { reason_code: "support_request", password: "synthetic-secret" } ],
+      [ "platform.impersonation_ended", { reason: "bored" } ],
+      [ "platform.impersonation_ended", {} ]
+    ].each do |action, metadata|
+      expect { record.call(action, metadata) }.to raise_error(ArgumentError)
+    end
+    expect { record.call("platform.impersonation_started", { reason_code: "support_request" }, platform_admin) }
+      .to raise_error(ArgumentError)
+    expect(AuditLog.count).to eq(2)
+  end
 end

@@ -1,5 +1,7 @@
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import {
   Box,
+  Button,
   Paper,
   Stack,
   Table,
@@ -15,12 +17,35 @@ import { useState } from 'react'
 import PaginationBar from '../../app/PaginationBar'
 import RequestError from '../../app/RequestError'
 import MemberStatusChip from '../team/MemberStatusChip'
-import { listOrganizationMembers, membersKey } from './api'
+import type { AuthenticatedUser } from '../authentication/api'
+import {
+  listOrganizationMembers,
+  membersKey,
+  type OrganizationDetails,
+  type OrganizationMember,
+} from './api'
+import ViewAsDialog from './ViewAsDialog'
 
 const wideCell = { display: { xs: 'none', md: 'table-cell' } } as const
 
-export default function OrganizationMembers({ id }: { id: string }) {
+export default function OrganizationMembers({
+  id,
+  organization,
+  onImpersonate,
+}: {
+  id: string
+  organization: OrganizationDetails
+  // Present only when the platform user may start impersonation.
+  onImpersonate?: (user: AuthenticatedUser) => Promise<void>
+}) {
   const [page, setPage] = useState(1)
+  const [viewing, setViewing] = useState<OrganizationMember>()
+  // The server enforces the same rule. This only hides the action where it would be refused.
+  const canViewAs = (member: OrganizationMember) =>
+    Boolean(onImpersonate) &&
+    organization.status === 'active' &&
+    member.status === 'active' &&
+    member.verified
   const query = useQuery({
     queryKey: [...membersKey(id), page],
     queryFn: ({ signal }) => listOrganizationMembers(id, page, signal),
@@ -77,6 +102,11 @@ export default function OrganizationMembers({ id }: { id: string }) {
                   </TableCell>
                   <TableCell scope="col">Role</TableCell>
                   <TableCell scope="col">Status</TableCell>
+                  {onImpersonate && (
+                    <TableCell scope="col" align="right">
+                      Actions
+                    </TableCell>
+                  )}
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -96,6 +126,23 @@ export default function OrganizationMembers({ id }: { id: string }) {
                     <TableCell>
                       <MemberStatusChip status={member.status} />
                     </TableCell>
+                    {onImpersonate && (
+                      <TableCell align="right">
+                        {canViewAs(member) && (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            startIcon={
+                              <VisibilityOutlined sx={{ fontSize: 16 }} />
+                            }
+                            aria-label={`View as ${member.first_name} ${member.last_name}`}
+                            onClick={() => setViewing(member)}
+                          >
+                            View as
+                          </Button>
+                        )}
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>
@@ -107,6 +154,15 @@ export default function OrganizationMembers({ id }: { id: string }) {
             onPage={setPage}
           />
         </>
+      )}
+      {viewing && onImpersonate && (
+        <ViewAsDialog
+          member={viewing}
+          organizationName={organization.name}
+          reasons={organization.impersonation_reasons}
+          onClose={() => setViewing(undefined)}
+          onStarted={onImpersonate}
+        />
       )}
     </Paper>
   )

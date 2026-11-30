@@ -24,6 +24,7 @@ export default function AppShell({
   name,
   detail,
   signOut,
+  banner,
   children,
 }: {
   navigationLabel: string
@@ -32,6 +33,8 @@ export default function AppShell({
   name: string
   detail: string
   signOut: () => Promise<void>
+  // A full-width notice above the shell, such as the impersonation banner.
+  banner?: ReactNode
   children: ReactNode
 }) {
   const { pathname } = useLocation()
@@ -60,8 +63,10 @@ export default function AppShell({
           xs: 'minmax(0, 1fr)',
           md: '240px minmax(0, 1fr)',
         },
+        gridTemplateRows: banner ? { md: 'auto 1fr' } : undefined,
       }}
     >
+      {banner}
       <Box
         component="aside"
         sx={{

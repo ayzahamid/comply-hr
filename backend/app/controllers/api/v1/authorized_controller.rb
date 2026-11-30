@@ -1,5 +1,4 @@
 class Api::V1::AuthorizedController < Api::V1::BaseController
-  include SessionAuthentication
   include Pundit::Authorization
 
   before_action :require_session, prepend: true
@@ -21,8 +20,8 @@ class Api::V1::AuthorizedController < Api::V1::BaseController
     render_error(:unauthorized, "unauthenticated", "Sign in to continue.")
   end
 
-  # Memoizes the actor's effective permissions for every policy check in this request.
+  # Memoizes the session's effective permissions for every policy check in this request.
   def pundit_user
-    @authorization_context ||= Authorization::Context.new(current_user)
+    @authorization_context ||= Authorization::Context.for_session(Current.session)
   end
 end

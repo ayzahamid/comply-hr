@@ -1,6 +1,8 @@
 class Api::V1::SessionsController < Api::V1::BaseController
-  include SessionAuthentication
   include OnboardingAccess
+
+  # Signing out also ends an impersonation, so it stays available in a read-only session.
+  skip_before_action :reject_writes_while_impersonating, only: :destroy
 
   rate_limit to: 30, within: 3.minutes, name: "ip", only: :create, with: -> { render_rate_limit }
   rate_limit to: 10, within: 3.minutes, name: "account", by: -> { account_rate_key },
@@ -26,14 +28,14 @@ class Api::V1::SessionsController < Api::V1::BaseController
     return render_error(:unauthorized, "invalid_credentials", "The email address or password is incorrect.") unless new_session
 
     establish_session(new_session)
-    @user = current_user
+    @session = Current.session
     render :show, status: :created
   end
 
   def show
     return render_error(:unauthorized, "unauthenticated", "Sign in to continue.") unless resume_session
 
-    @user = current_user
+    @session = Current.session
   end
 
   def destroy

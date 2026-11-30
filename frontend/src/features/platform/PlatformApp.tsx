@@ -8,9 +8,11 @@ import OrganizationsPage from './OrganizationsPage'
 export default function PlatformApp({
   user,
   signOut,
+  onImpersonate,
 }: {
   user: AuthenticatedUser
   signOut: () => Promise<void>
+  onImpersonate: (user: AuthenticatedUser) => Promise<void>
 }) {
   return (
     <AppShell
@@ -30,7 +32,9 @@ export default function PlatformApp({
         <Route path="organizations" element={<OrganizationsPage />} />
         <Route
           path="organizations/:id"
-          element={<OrganizationPage user={user} />}
+          element={
+            <OrganizationPage user={user} onImpersonate={onImpersonate} />
+          }
         />
         <Route
           path="*"

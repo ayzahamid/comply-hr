@@ -13,6 +13,7 @@ import AppShell, { type ShellItem } from '../../app/AppShell'
 import AccountPage from '../authentication/AccountPage'
 import type { AuthenticatedUser } from '../authentication/api'
 import { hasPermission } from '../authentication/permissions'
+import ImpersonationBanner from '../platform/ImpersonationBanner'
 
 const EmployeesPage = lazy(() => import('../employees/EmployeesPage'))
 const NewEmployeePage = lazy(() => import('../employees/NewEmployeePage'))
@@ -31,9 +32,13 @@ const CompensationPage = lazy(() => import('../compensation/CompensationPage'))
 export default function WorkspaceApp({
   user,
   signOut,
+  exitImpersonation,
+  impersonationExpired,
 }: {
   user: AuthenticatedUser & { account_scope: 'organization' }
   signOut: () => Promise<void>
+  exitImpersonation: () => Promise<void>
+  impersonationExpired: () => void
 }) {
   const can = (permission: string) => hasPermission(user, permission)
   const items: ShellItem[] = [
@@ -93,6 +98,16 @@ export default function WorkspaceApp({
       name={`${user.first_name} ${user.last_name}`}
       detail={user.role?.name ?? 'No role assigned'}
       signOut={signOut}
+      banner={
+        user.impersonation && (
+          <ImpersonationBanner
+            user={user}
+            impersonation={user.impersonation}
+            onExit={exitImpersonation}
+            onExpired={impersonationExpired}
+          />
+        )
+      }
     >
       <Suspense fallback={<Typography role="status">Loading…</Typography>}>
         <Routes>

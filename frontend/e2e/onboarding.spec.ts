@@ -75,7 +75,10 @@ test('registers, verifies, approves and suspends an organization through the rea
     await expect(
       review.getByRole('heading', { name: organization }),
     ).toBeVisible()
-    await expect(review.getByText(email)).toBeVisible()
+    // The team member table lists the same address, so check the initial administrator details.
+    await expect(
+      review.getByRole('definition').filter({ hasText: email }),
+    ).toBeVisible()
     await review.getByRole('button', { name: 'Approve organization' }).click()
     await expect(
       review.getByRole('dialog', { name: 'Approve organization' }),
