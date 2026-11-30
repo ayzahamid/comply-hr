@@ -1,5 +1,12 @@
-import { Box, Paper, Typography } from '@mui/material'
+import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
+import BlockOutlined from '@mui/icons-material/BlockOutlined'
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
+import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined'
+import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined'
+import { Box } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { MetricTile } from '../compensation/AnalyticsParts'
 import { getOverview, overviewKey } from './api'
 
 const count = new Intl.NumberFormat()
@@ -12,12 +19,12 @@ export default function PlatformSummary() {
   })
   if (!query.data) return null
   const { organizations, members, employees } = query.data
-  const tiles: [string, number][] = [
-    ['Awaiting approval', organizations.pending],
-    ['Active organizations', organizations.active],
-    ['Suspended', organizations.suspended],
-    ['Team members', members],
-    ['Employees', employees],
+  const tiles: [string, number, ReactNode][] = [
+    ['Awaiting approval', organizations.pending, <HourglassEmptyOutlined />],
+    ['Active organizations', organizations.active, <ApartmentOutlined />],
+    ['Suspended', organizations.suspended, <BlockOutlined />],
+    ['Team members', members, <GroupsOutlined />],
+    ['Employees', employees, <PeopleAltOutlined />],
   ]
 
   return (
@@ -26,34 +33,20 @@ export default function PlatformSummary() {
       aria-label="Platform summary"
       sx={{
         display: 'grid',
-        gap: 3,
+        gap: 4,
         gridTemplateColumns: {
           xs: 'repeat(2, minmax(0, 1fr))',
           md: 'repeat(5, minmax(0, 1fr))',
         },
       }}
     >
-      {tiles.map(([label, value]) => (
-        <Paper
+      {tiles.map(([label, value, icon]) => (
+        <MetricTile
           key={label}
-          variant="outlined"
-          role="group"
-          aria-label={label}
-          sx={{ p: { xs: 3, sm: 4 }, minWidth: 0 }}
-        >
-          <Typography variant="body2" color="text.secondary">
-            {label}
-          </Typography>
-          <Typography
-            sx={{
-              fontSize: '1.5rem',
-              fontWeight: 700,
-              fontVariantNumeric: 'tabular-nums',
-            }}
-          >
-            {count.format(value)}
-          </Typography>
-        </Paper>
+          label={label}
+          value={count.format(value)}
+          icon={icon}
+        />
       ))}
     </Box>
   )

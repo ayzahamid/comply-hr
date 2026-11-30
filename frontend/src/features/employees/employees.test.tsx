@@ -334,6 +334,26 @@ describe('employee directory', () => {
     )
   })
 
+  it('reverses the sort when a header is clicked twice before the page updates', async () => {
+    const api = employeeApi()
+    mockApi(generalist, api)
+    renderApp('/employees')
+    const table = await screen.findByRole('table', { name: 'Employees' })
+    const salary = within(table).getByRole('button', { name: 'Salary' })
+
+    act(() => {
+      fireEvent.click(salary)
+      fireEvent.click(salary)
+    })
+
+    await waitFor(() =>
+      expect(employeeRequests(api).at(-1)).toEqual({
+        sort: 'salary',
+        direction: 'desc',
+      }),
+    )
+  })
+
   it('distinguishes an empty organization from a search with no matches', async () => {
     mockApi(
       generalist,

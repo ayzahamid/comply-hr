@@ -1,11 +1,11 @@
-import { Chip } from '@mui/material'
+import StatusBadge from '../../app/StatusBadge'
 import { employmentStatusLabels, type EmploymentStatus } from './api'
 
-const colors = {
-  active: { bgcolor: '#E5EFE4', color: '#23563A' },
-  inactive: { bgcolor: '#E8EBE8', color: '#39483F' },
-  terminated: { bgcolor: '#F6E4E1', color: '#7D2A23' },
-}
+const tones = {
+  active: 'success',
+  inactive: 'neutral',
+  terminated: 'danger',
+} as const
 
 export default function EmployeeStatusChip({
   status,
@@ -13,10 +13,6 @@ export default function EmployeeStatusChip({
   status: EmploymentStatus
 }) {
   return (
-    <Chip
-      size="small"
-      label={employmentStatusLabels[status]}
-      sx={{ ...colors[status], fontWeight: 650 }}
-    />
+    <StatusBadge tone={tones[status]} label={employmentStatusLabels[status]} />
   )
 }

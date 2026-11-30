@@ -3,28 +3,29 @@ import { brand } from './theme'
 
 export default function BrandMark({ inverse = false }: { inverse?: boolean }) {
   return (
-    <Stack direction="row" spacing={3} sx={{ alignItems: 'center' }}>
+    <Stack direction="row" spacing={2.5} sx={{ alignItems: 'center' }}>
       <Box
         aria-hidden="true"
         sx={{
-          width: 38,
-          height: 38,
+          width: 30,
+          height: 30,
           flexShrink: 0,
-          borderRadius: '10px',
+          borderRadius: '8px',
           display: 'flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
-          gap: 0.75,
-          pb: 2.25,
-          bgcolor: inverse ? brand.moss : 'primary.main',
-          color: inverse ? brand.forest : 'secondary.main',
+          gap: '3px',
+          pb: '7px',
+          bgcolor: brand.primary,
+          color: '#FFFFFF',
+          boxShadow: 'inset 0 -1px 0 rgba(0, 0, 0, 0.15)',
         }}
       >
-        {[9, 14, 19].map((height) => (
+        {[7, 11, 15].map((height) => (
           <Box
             key={height}
             sx={{
-              width: 4,
+              width: 3,
               height,
               borderRadius: '1px',
               bgcolor: 'currentColor',
@@ -34,16 +35,16 @@ export default function BrandMark({ inverse = false }: { inverse?: boolean }) {
       </Box>
       <Typography
         sx={{
-          fontSize: '1.3rem',
-          fontWeight: 750,
-          letterSpacing: '-0.035em',
-          color: inverse ? brand.ivory : 'text.primary',
+          fontSize: '1.0625rem',
+          fontWeight: 700,
+          letterSpacing: '-0.02em',
+          color: inverse ? '#FFFFFF' : 'text.primary',
         }}
       >
         Comply
         <Box
           component="span"
-          sx={{ color: inverse ? brand.moss : 'primary.main' }}
+          sx={{ color: inverse ? '#A9B8F7' : 'primary.main' }}
         >
           HR
         </Box>

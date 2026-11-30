@@ -1,3 +1,8 @@
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined'
+import ArrowForward from '@mui/icons-material/ArrowForward'
+import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined'
+import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined'
+import PublicOutlined from '@mui/icons-material/PublicOutlined'
 import {
   Box,
   Button,
@@ -51,18 +56,24 @@ function CompensationSummary({
     <Section
       title="Compensation"
       description={`Annual gross base salary across all employees, in ${compensation.currency}.`}
+      action={
+        canAnalyze && (
+          <Button
+            component={RouterLink}
+            to="/compensation"
+            variant="outlined"
+            size="small"
+            endIcon={<ArrowForward sx={{ fontSize: 16 }} />}
+          >
+            Analyze compensation
+          </Button>
+        )
+      }
     >
       <Box sx={twoColumns}>
         {tile('Total annual payroll', compensation.total)}
         {tile('Average salary', compensation.average)}
       </Box>
-      {canAnalyze && (
-        <Box>
-          <Button component={RouterLink} to="/compensation" variant="outlined">
-            Analyze compensation
-          </Button>
-        </Box>
-      )}
     </Section>
   )
 }
@@ -73,10 +84,14 @@ function RecentEmployees({
   rows: NonNullable<WorkforceOverview['recent_employees']>
 }) {
   return (
-    <Section title="Recently added" description="The latest employee records.">
+    <Section
+      title="Recently added"
+      description="The latest employee records."
+      flush
+    >
       <TableContainer>
-        <Table size="small" aria-label="Recently added employees">
-          <TableHead sx={{ '& th': { fontWeight: 700 } }}>
+        <Table aria-label="Recently added employees">
+          <TableHead>
             <TableRow>
               <TableCell scope="col">Name</TableCell>
               <TableCell scope="col">Job title</TableCell>
@@ -99,8 +114,8 @@ function RecentEmployees({
                   <Link
                     component={RouterLink}
                     to={`/employees/${employee.id}`}
-                    underline="hover"
-                    sx={{ fontWeight: 700 }}
+                    color="text.primary"
+                    sx={{ fontWeight: 600 }}
                   >
                     {employee.full_name}
                   </Link>
@@ -144,15 +159,22 @@ function Overview({
         <MetricTile
           label="Total employees"
           value={data.total_employees.toLocaleString()}
+          icon={<PeopleAltOutlined />}
         />
         <MetricTile
           label="Active employees"
           value={data.active_employees.toLocaleString()}
+          icon={<HowToRegOutlined />}
         />
-        <MetricTile label="Countries" value={data.countries.toLocaleString()} />
+        <MetricTile
+          label="Countries"
+          value={data.countries.toLocaleString()}
+          icon={<PublicOutlined />}
+        />
         <MetricTile
           label="Departments"
           value={data.departments.toLocaleString()}
+          icon={<AccountTreeOutlined />}
         />
       </Box>
       {empty ? (
@@ -227,8 +249,8 @@ export default function DashboardPage({ user }: { user: AuthenticatedUser }) {
   })
 
   return (
-    <Stack spacing={7}>
-      <Stack spacing={3}>
+    <Stack spacing={6}>
+      <Stack spacing={1}>
         <Typography variant="h1" component="h1">
           Dashboard
         </Typography>

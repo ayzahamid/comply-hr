@@ -1,8 +1,8 @@
+import StatusBadge from '../../app/StatusBadge'
 import {
   Alert,
   Box,
   Button,
-  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -178,17 +178,13 @@ export default function InvitationsSection({
                   </TableCell>
                   <TableCell sx={wideCell}>{invitation.role.name}</TableCell>
                   <TableCell>
-                    <Chip
-                      size="small"
+                    <StatusBadge
+                      tone={
+                        invitation.status === 'expired' ? 'neutral' : 'warning'
+                      }
                       label={
                         invitation.status === 'expired' ? 'Expired' : 'Pending'
                       }
-                      sx={{
-                        fontWeight: 650,
-                        ...(invitation.status === 'expired'
-                          ? { bgcolor: '#E8EBE8', color: '#39483F' }
-                          : { bgcolor: '#F5EDD3', color: '#654C16' }),
-                      }}
                     />
                   </TableCell>
                   <TableCell sx={wideCell}>

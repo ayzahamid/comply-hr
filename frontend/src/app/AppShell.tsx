@@ -1,10 +1,21 @@
-import { Alert, Box, Button, Stack, Typography } from '@mui/material'
+import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
+import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
+import {
+  Alert,
+  Avatar,
+  Box,
+  Button,
+  Divider,
+  Stack,
+  Typography,
+} from '@mui/material'
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import BrandMark from './BrandMark'
+import { initials } from './initials'
 import { brand } from './theme'
 
-export type ShellItem = { to: string; label: string }
+export type ShellItem = { to: string; label: string; icon?: ReactNode }
 
 export default function AppShell({
   navigationLabel,
@@ -47,81 +58,100 @@ export default function AppShell({
         bgcolor: 'background.default',
         gridTemplateColumns: {
           xs: 'minmax(0, 1fr)',
-          md: '224px minmax(0, 1fr)',
+          md: '240px minmax(0, 1fr)',
         },
       }}
     >
       <Box
         component="aside"
         sx={{
-          bgcolor: brand.forest,
-          color: brand.ivory,
-          px: { xs: 5, md: 6 },
-          py: { xs: 4, md: 8 },
+          bgcolor: brand.sidebar,
+          color: brand.sidebarText,
         }}
       >
         <Stack
-          spacing={{ xs: 3, md: 10 }}
           direction={{ xs: 'row', md: 'column' }}
           sx={{
+            px: 3,
+            py: { xs: 3, md: 5 },
+            position: { md: 'sticky' },
+            top: 0,
+            maxHeight: { md: '100dvh' },
+            overflowY: { md: 'auto' },
+            gap: { xs: 3, md: 7 },
             alignItems: { xs: 'center', md: 'stretch' },
-            justifyContent: 'space-between',
-            gap: 2,
             flexWrap: 'wrap',
           }}
         >
-          <Stack spacing={2} sx={{ minWidth: 0 }}>
+          <Box sx={{ px: 2 }}>
             <BrandMark inverse />
-            {context && (
-              <Typography
-                variant="body2"
-                sx={{
-                  color: brand.moss,
-                  fontWeight: 650,
-                  overflowWrap: 'anywhere',
-                  display: { xs: 'none', md: 'block' },
-                }}
-              >
-                {context}
-              </Typography>
-            )}
-          </Stack>
-          <Stack
-            component="nav"
-            aria-label={navigationLabel}
-            direction={{ xs: 'row', md: 'column' }}
-            sx={{ gap: 1.5, flexWrap: 'wrap' }}
-          >
-            {items.map((item) => {
-              const current =
-                pathname === item.to || pathname.startsWith(item.to + '/')
-              return (
-                <Button
-                  key={item.to}
-                  component={Link}
-                  to={item.to}
-                  aria-current={current ? 'page' : undefined}
-                  sx={{
-                    justifyContent: 'flex-start',
-                    width: { md: '100%' },
-                    color: brand.ivory,
-                    bgcolor: current ? '#365444' : 'transparent',
-                    '&:hover': { bgcolor: '#42614D' },
-                    '&.Mui-focusVisible': { outlineColor: brand.moss },
-                  }}
-                >
-                  {item.label}
-                </Button>
-              )
-            })}
-          </Stack>
+          </Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              variant="overline"
+              component="p"
+              sx={{
+                color: brand.sidebarMuted,
+                px: 3,
+                mb: 1.5,
+                display: { xs: 'none', md: 'block' },
+              }}
+            >
+              Menu
+            </Typography>
+            <Stack
+              component="nav"
+              aria-label={navigationLabel}
+              direction={{ xs: 'row', md: 'column' }}
+              sx={{ gap: 0.5, flexWrap: 'wrap' }}
+            >
+              {items.map((item) => {
+                const current =
+                  pathname === item.to || pathname.startsWith(item.to + '/')
+                return (
+                  <Button
+                    key={item.to}
+                    component={Link}
+                    to={item.to}
+                    aria-current={current ? 'page' : undefined}
+                    startIcon={item.icon}
+                    sx={{
+                      justifyContent: 'flex-start',
+                      width: { md: '100%' },
+                      minHeight: 36,
+                      px: 3,
+                      fontWeight: current ? 600 : 500,
+                      color: current ? '#FFFFFF' : brand.sidebarText,
+                      bgcolor: current ? brand.sidebarActive : 'transparent',
+                      '& .MuiButton-startIcon': {
+                        mr: 2.5,
+                        color: current ? '#A9B8F7' : brand.sidebarMuted,
+                      },
+                      '& .MuiSvgIcon-root': { fontSize: 19 },
+                      '&:hover': {
+                        bgcolor: 'rgba(255, 255, 255, 0.06)',
+                        color: '#FFFFFF',
+                      },
+                      '&.Mui-focusVisible': { outlineColor: '#A9B8F7' },
+                    }}
+                  >
+                    {item.label}
+                  </Button>
+                )
+              })}
+            </Stack>
+          </Box>
         </Stack>
       </Box>
       <Box sx={{ minWidth: 0 }}>
         <Box
           component="header"
           sx={{
-            bgcolor: 'background.paper',
+            position: 'sticky',
+            top: 0,
+            zIndex: 'appBar',
+            bgcolor: 'rgba(255, 255, 255, 0.92)',
+            backdropFilter: 'saturate(180%) blur(8px)',
             borderBottom: 1,
             borderColor: 'divider',
           }}
@@ -132,37 +162,79 @@ export default function AppShell({
             sx={{
               maxWidth: 1360,
               mx: 'auto',
-              px: { xs: 5, sm: 8, lg: 12 },
-              py: 4,
+              px: { xs: 4, sm: 6, lg: 8 },
+              minHeight: 60,
               alignItems: 'center',
               justifyContent: 'space-between',
             }}
           >
-            <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-              <Typography sx={{ fontWeight: 700 }}>{name}</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {detail}
-              </Typography>
-            </Box>
-            <Button
-              variant="outlined"
-              onClick={() => void exit()}
-              disabled={pending}
-              sx={{ flexShrink: 0 }}
+            <Stack
+              direction="row"
+              spacing={2}
+              sx={{
+                alignItems: 'center',
+                minWidth: 0,
+                color: 'text.secondary',
+              }}
             >
-              {pending ? 'Signing out…' : 'Sign out'}
-            </Button>
+              {context && (
+                <>
+                  <ApartmentOutlined sx={{ fontSize: 18 }} aria-hidden />
+                  <Typography
+                    variant="body2"
+                    noWrap
+                    sx={{ fontWeight: 600, color: 'text.primary' }}
+                  >
+                    {context}
+                  </Typography>
+                </>
+              )}
+            </Stack>
+            <Stack
+              direction="row"
+              spacing={3}
+              sx={{ alignItems: 'center', flexShrink: 0 }}
+            >
+              <Avatar aria-hidden sx={{ width: 32, height: 32 }}>
+                {initials(name)}
+              </Avatar>
+              <Box sx={{ minWidth: 0, display: { xs: 'none', sm: 'block' } }}>
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 600, lineHeight: 1.3 }}
+                >
+                  {name}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', lineHeight: 1.3 }}
+                >
+                  {detail}
+                </Typography>
+              </Box>
+              <Divider orientation="vertical" flexItem sx={{ my: 3 }} />
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<LogoutOutlined sx={{ fontSize: 16 }} />}
+                onClick={() => void exit()}
+                disabled={pending}
+              >
+                {pending ? 'Signing out…' : 'Sign out'}
+              </Button>
+            </Stack>
           </Stack>
         </Box>
         <Stack
           component="main"
-          spacing={5}
+          spacing={6}
           sx={{
             width: '100%',
             maxWidth: 1360,
             mx: 'auto',
-            px: { xs: 5, sm: 8, lg: 12 },
-            py: { xs: 7, md: 10 },
+            px: { xs: 4, sm: 6, lg: 8 },
+            py: { xs: 6, md: 8 },
             minWidth: 0,
           }}
         >

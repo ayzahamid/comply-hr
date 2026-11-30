@@ -1,7 +1,12 @@
+import MoreHoriz from '@mui/icons-material/MoreHoriz'
+import SearchOutlined from '@mui/icons-material/SearchOutlined'
 import {
   Alert,
+  Avatar,
   Box,
   Button,
+  IconButton,
+  InputAdornment,
   Link,
   Menu,
   MenuItem,
@@ -25,7 +30,9 @@ import {
   useNavigate,
   useSearchParams,
 } from 'react-router-dom'
+import { initials } from '../../app/initials'
 import PaginationBar from '../../app/PaginationBar'
+import { brand } from '../../app/theme'
 import RequestError from '../../app/RequestError'
 import type { AuthenticatedUser } from '../authentication/api'
 import { hasPermission } from '../authentication/permissions'
@@ -172,19 +179,22 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
   const rows = list.data?.data
   const filtered = Boolean(query) || facetKeys.some((key) => state[key])
 
+  // Router updates commit later, so build on the newest pending params, not this render's.
+  const latest = () =>
+    pending.current ? readState(pending.current, canSalary) : state
+
   function update(changes: ViewState) {
     setNotice('')
-    // Router updates commit later, so build on the newest pending params, not this render's.
-    const base = pending.current ? readState(pending.current, canSalary) : state
-    const next = writeState({ ...base, page: undefined, ...changes })
+    const next = writeState({ ...latest(), page: undefined, ...changes })
     pending.current = next
     setParams(next)
   }
 
   function sortBy(key: SortKey) {
-    const active = (state.sort ?? 'name') === key
+    const current = latest()
+    const active = (current.sort ?? 'name') === key
     const direction: Direction =
-      active && (state.direction ?? 'asc') === 'asc' ? 'desc' : 'asc'
+      active && (current.direction ?? 'asc') === 'asc' ? 'desc' : 'asc'
     update({ sort: key, direction })
   }
 
@@ -279,7 +289,16 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Name or employee code"
-              slotProps={{ htmlInput: { maxLength: 150 } }}
+              slotProps={{
+                htmlInput: { maxLength: 150 },
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchOutlined fontSize="small" />
+                    </InputAdornment>
+                  ),
+                },
+              }}
               size="small"
               sx={{ minWidth: 0 }}
             />
@@ -290,7 +309,7 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(176px, 1fr))',
               gap: 3,
             }}
           >
@@ -421,24 +440,13 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
         )}
         {rows && rows.length > 0 && (
           <TableContainer aria-busy={list.isFetching}>
-            <Table
-              aria-label="Employees"
-              sx={{
-                '& th, & td': { px: { xs: 3, sm: 4 }, py: 3 },
-                '& td': { verticalAlign: 'top' },
-              }}
-            >
-              <TableHead
-                sx={{
-                  bgcolor: 'background.default',
-                  '& th': { fontWeight: 700, whiteSpace: 'nowrap' },
-                }}
-              >
+            <Table aria-label="Employees">
+              <TableHead>
                 <TableRow>
                   <TableCell
                     scope="col"
                     aria-sort={ariaSort('name')}
-                    sx={{ ...stickyName, bgcolor: 'background.default' }}
+                    sx={{ ...stickyName, bgcolor: brand.subtle }}
                   >
                     {sortHeader('name', 'Employee')}
                   </TableCell>
@@ -494,32 +502,53 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
                       scope="row"
                       sx={{
                         ...stickyName,
-                        minWidth: 132,
+                        minWidth: 200,
                         overflowWrap: 'anywhere',
                       }}
                     >
-                      <Link
-                        component={RouterLink}
-                        to={`/employees/${row.id}`}
-                        underline="hover"
-                        sx={{ fontWeight: 700 }}
+                      <Stack
+                        direction="row"
+                        spacing={3}
+                        sx={{ alignItems: 'center' }}
                       >
-                        {row.full_name}
-                      </Link>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ fontVariantNumeric: 'tabular-nums' }}
-                      >
-                        {row.employee_code}
-                      </Typography>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ display: { xs: 'block', sm: 'none' } }}
-                      >
-                        {row.job_title.name} · {row.country_name}
-                      </Typography>
+                        <Avatar
+                          aria-hidden
+                          sx={{
+                            width: 32,
+                            height: 32,
+                            display: { xs: 'none', sm: 'flex' },
+                          }}
+                        >
+                          {initials(row.full_name)}
+                        </Avatar>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Link
+                            component={RouterLink}
+                            to={`/employees/${row.id}`}
+                            color="text.primary"
+                            sx={{ fontWeight: 600 }}
+                          >
+                            {row.full_name}
+                          </Link>
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{
+                              display: 'block',
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            {row.employee_code}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: { xs: 'block', sm: 'none' } }}
+                          >
+                            {row.job_title.name} · {row.country_name}
+                          </Typography>
+                        </Box>
+                      </Stack>
                     </TableCell>
                     <TableCell sx={hiddenBelow('sm')}>
                       {row.job_title.name}
@@ -563,8 +592,8 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
                           : '—'}
                       </TableCell>
                     )}
-                    <TableCell align="right">
-                      <Button
+                    <TableCell align="right" sx={{ py: 0 }}>
+                      <IconButton
                         size="small"
                         aria-label={`Actions for ${row.full_name}`}
                         aria-haspopup="menu"
@@ -572,10 +601,9 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
                         onClick={(event) =>
                           setMenu({ anchor: event.currentTarget, row })
                         }
-                        sx={{ minHeight: 36, px: 3 }}
                       >
-                        Actions
-                      </Button>
+                        <MoreHoriz fontSize="small" />
+                      </IconButton>
                     </TableCell>
                   </TableRow>
                 ))}

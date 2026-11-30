@@ -1,3 +1,11 @@
+import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined'
+import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined'
+import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined'
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined'
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
+import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined'
 import { Typography } from '@mui/material'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
@@ -30,23 +38,49 @@ export default function WorkspaceApp({
   const can = (permission: string) => hasPermission(user, permission)
   const items: ShellItem[] = [
     ...(can('analytics.workforce.read')
-      ? [{ to: '/dashboard', label: 'Dashboard' }]
+      ? [
+          {
+            to: '/dashboard',
+            label: 'Dashboard',
+            icon: <SpaceDashboardOutlined />,
+          },
+        ]
       : []),
     ...(can('employees.read')
-      ? [{ to: '/employees', label: 'Employees' }]
+      ? [{ to: '/employees', label: 'Employees', icon: <PeopleAltOutlined /> }]
       : []),
     ...(can('analytics.compensation.read')
-      ? [{ to: '/compensation', label: 'Compensation' }]
+      ? [
+          {
+            to: '/compensation',
+            label: 'Compensation',
+            icon: <PaymentsOutlined />,
+          },
+        ]
       : []),
     ...(can('classifications.manage')
-      ? [{ to: '/classifications', label: 'Classifications' }]
+      ? [
+          {
+            to: '/classifications',
+            label: 'Classifications',
+            icon: <AccountTreeOutlined />,
+          },
+        ]
       : []),
-    ...(can('users.read') ? [{ to: '/team', label: 'Team' }] : []),
-    ...(can('roles.read') ? [{ to: '/roles', label: 'Roles' }] : []),
+    ...(can('users.read')
+      ? [{ to: '/team', label: 'Team', icon: <GroupsOutlined /> }]
+      : []),
+    ...(can('roles.read')
+      ? [{ to: '/roles', label: 'Roles', icon: <AdminPanelSettingsOutlined /> }]
+      : []),
     ...(can('organization.read')
-      ? [{ to: '/settings', label: 'Settings' }]
+      ? [{ to: '/settings', label: 'Settings', icon: <SettingsOutlined /> }]
       : []),
-    { to: '/workspace', label: 'Your account' },
+    {
+      to: '/workspace',
+      label: 'Your account',
+      icon: <AccountCircleOutlined />,
+    },
   ]
   const guard = (permission: string, page: ReactNode) =>
     can(permission) ? page : <Navigate to="/workspace" replace />

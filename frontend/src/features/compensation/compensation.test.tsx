@@ -241,7 +241,7 @@ describe('compensation analytics', () => {
       name: 'Highest average salary by country',
     })
     expect(within(countries).getAllByRole('listitem')[0]).toHaveTextContent(
-      'United Kingdom$90,000.001 employee',
+      'United Kingdom1 employee$90,000.00',
     )
     expect(
       within(

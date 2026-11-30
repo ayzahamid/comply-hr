@@ -25,17 +25,15 @@ export default function AccountPage({ user }: { user: AuthenticatedUser }) {
           spacing={4}
           sx={{
             alignItems: 'center',
-            bgcolor: brand.sage,
+            bgcolor: brand.subtle,
             p: { xs: 5, sm: 7 },
           }}
         >
           <Avatar
             aria-hidden="true"
             sx={{
-              bgcolor: 'primary.main',
-              color: 'secondary.main',
-              width: 50,
-              height: 50,
+              width: 48,
+              height: 48,
               fontSize: '1rem',
               fontWeight: 650,
             }}
@@ -67,7 +65,11 @@ export default function AccountPage({ user }: { user: AuthenticatedUser }) {
               <Typography component="dt" variant="body2" color="text.secondary">
                 {label}
               </Typography>
-              <Typography component="dd" sx={{ m: 0 }}>
+              <Typography
+                component="dd"
+                variant="body2"
+                sx={{ m: 0, fontWeight: 500 }}
+              >
                 {value}
               </Typography>
             </Box>

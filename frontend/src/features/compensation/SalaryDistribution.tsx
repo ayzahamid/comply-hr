@@ -64,10 +64,12 @@ export default function SalaryDistribution({
               }}
             >
               <Typography
-                variant="body2"
+                variant="caption"
+                color="text.secondary"
                 sx={{
                   textAlign: 'center',
-                  fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                  mb: 1,
+                  fontSize: { xs: '0.6875rem', sm: '0.75rem' },
                   fontVariantNumeric: 'tabular-nums',
                 }}
               >
@@ -77,8 +79,9 @@ export default function SalaryDistribution({
                 sx={{
                   height: `${largest > 0 ? (bucket.count / largest) * 136 : 0}px`,
                   minHeight: bucket.count > 0 ? 3 : 0,
-                  bgcolor: brand.forest,
-                  borderRadius: '4px 4px 0 0',
+                  background: `linear-gradient(180deg, #5A73E3 0%, ${brand.primary} 100%)`,
+                  borderRadius: '6px 6px 0 0',
+                  opacity: 0.92,
                   ...growMotion,
                 }}
               />
@@ -102,10 +105,8 @@ export default function SalaryDistribution({
         <Table size="small" aria-label="Salary distribution">
           <TableHead>
             <TableRow>
-              <TableCell scope="col" sx={{ fontWeight: 700 }}>
-                Salary range
-              </TableCell>
-              <TableCell scope="col" align="right" sx={{ fontWeight: 700 }}>
+              <TableCell scope="col">Salary range</TableCell>
+              <TableCell scope="col" align="right">
                 Employees
               </TableCell>
             </TableRow>

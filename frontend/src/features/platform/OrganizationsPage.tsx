@@ -74,7 +74,7 @@ export default function OrganizationsPage() {
               xs: 'minmax(0, 1fr) auto',
               sm: 'minmax(0, 420px) auto minmax(150px, 1fr)',
             },
-            gap: 4,
+            gap: 3,
             p: { xs: 4, sm: 5 },
             alignItems: 'center',
             borderBottom: 1,
