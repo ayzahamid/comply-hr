@@ -39,6 +39,7 @@ import {
   type ClassificationKind,
 } from './api'
 import { visuallyHidden } from '../../app/visuallyHidden'
+import { LoadingState } from '../../app/Loading'
 
 type Fields = { name: string }
 
@@ -321,9 +322,7 @@ function ClassificationSection({ kind }: { kind: ClassificationKind }) {
         </Box>
       </Stack>
       {list.isPending && (
-        <Typography role="status" sx={{ px: 6, pb: 6 }}>
-          Loading {plural.toLowerCase()}…
-        </Typography>
+        <LoadingState label={`Loading ${plural.toLowerCase()}…`} />
       )}
       {list.isError && (
         <Box sx={{ px: 6, pb: 6 }}>

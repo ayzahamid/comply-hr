@@ -25,6 +25,7 @@ import { hasPermission } from '../authentication/permissions'
 import { BarList, MetricTile, Section } from '../compensation/AnalyticsParts'
 import { moneyFormat } from '../compensation/presentation'
 import { getWorkforce, workforceKey, type WorkforceOverview } from './api'
+import { LoadingState } from '../../app/Loading'
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 const wideCell = { display: { xs: 'none', sm: 'table-cell' } } as const
@@ -260,7 +261,7 @@ export default function DashboardPage({ user }: { user: AuthenticatedUser }) {
         </Typography>
       </Stack>
       {overview.isPending && (
-        <Typography role="status">Loading workforce overview…</Typography>
+        <LoadingState label="Loading workforce overview…" />
       )}
       {overview.isError && (
         <RequestError

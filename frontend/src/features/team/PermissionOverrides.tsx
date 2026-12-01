@@ -28,6 +28,7 @@ import {
   type Override,
   type Permission,
 } from './api'
+import { LoadingState } from '../../app/Loading'
 
 const options: [Override, string][] = [
   ['inherit', 'Inherit'],
@@ -263,7 +264,7 @@ export default function PermissionOverrides({
             resource="permission"
           />
         ) : !access.data || !catalog.data ? (
-          <Typography role="status">Loading permissions…</Typography>
+          <LoadingState label="Loading permissions…" />
         ) : !access.data.role ? (
           <Typography>
             Assign a role before adjusting individual permissions.

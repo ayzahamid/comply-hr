@@ -27,6 +27,7 @@ import OrganizationStatus from './OrganizationStatus'
 import PaginationBar from '../../app/PaginationBar'
 import RequestError from '../../app/RequestError'
 import PlatformSummary from './PlatformSummary'
+import { LoadingState } from '../../app/Loading'
 
 const initial: OrganizationFilters = { query: '', status: '', page: 1 }
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
@@ -123,11 +124,7 @@ export default function OrganizationsPage() {
             ))}
           </TextField>
         </Box>
-        {query.isPending && (
-          <Typography sx={{ p: 6 }} role="status">
-            Loading organizations…
-          </Typography>
-        )}
+        {query.isPending && <LoadingState label="Loading organizations…" />}
         {query.isError && (
           <Box sx={{ p: 6 }}>
             <RequestError

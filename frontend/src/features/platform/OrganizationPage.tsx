@@ -31,6 +31,7 @@ import OrganizationMembers from './OrganizationMembers'
 import OrganizationStatus from './OrganizationStatus'
 import DetailsPanel from '../../app/DetailsPanel'
 import RequestError from '../../app/RequestError'
+import { LoadingState } from '../../app/Loading'
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' })
 const count = new Intl.NumberFormat()
@@ -159,7 +160,7 @@ export default function OrganizationPage({
     return (
       <Stack spacing={5}>
         {back}
-        <Typography role="status">Loading organization…</Typography>
+        <LoadingState label="Loading organization…" />
       </Stack>
     )
   if (query.isError)

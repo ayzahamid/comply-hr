@@ -52,6 +52,7 @@ import {
   useEmployeeOptions,
   type GeneralValues,
 } from './form'
+import { LoadingState } from '../../app/Loading'
 
 const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' })
 const generalNames = Object.keys(generalSchema.shape) as (keyof GeneralValues)[]
@@ -114,7 +115,7 @@ function EditDetailsForm({
     !options.jobTitles.data ||
     !options.departments.data
   )
-    return <Typography role="status">Loading form…</Typography>
+    return <LoadingState label="Loading form…" />
 
   async function submit(values: GeneralValues) {
     setError('')
@@ -283,7 +284,7 @@ export default function EmployeePage({ user }: { user: AuthenticatedUser }) {
     return (
       <Stack spacing={5}>
         {back}
-        <Typography role="status">Loading employee…</Typography>
+        <LoadingState label="Loading employee…" />
       </Stack>
     )
   if (query.isError || !employee)

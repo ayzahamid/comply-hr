@@ -25,6 +25,7 @@ import {
   type OrganizationMember,
 } from './api'
 import ViewAsDialog from './ViewAsDialog'
+import { LoadingState } from '../../app/Loading'
 
 const wideCell = { display: { xs: 'none', md: 'table-cell' } } as const
 
@@ -68,11 +69,7 @@ export default function OrganizationMembers({
           salaries are not shown here.
         </Typography>
       </Stack>
-      {query.isPending && (
-        <Typography role="status" sx={{ px: { xs: 5, sm: 7 }, pb: 5 }}>
-          Loading team members…
-        </Typography>
-      )}
+      {query.isPending && <LoadingState label="Loading team members…" />}
       {query.isError && (
         <Box sx={{ px: { xs: 5, sm: 7 }, pb: 5 }}>
           <RequestError

@@ -11,6 +11,7 @@ import { acceptInvitation, previewInvitation } from './api'
 import OnboardingNotice from './OnboardingNotice'
 import { passwordFields, passwordsMatch } from './passwordFields'
 import { useLinkToken } from './useLinkToken'
+import { LoadingState } from '../../app/Loading'
 
 const schema = z
   .object({
@@ -90,7 +91,7 @@ export default function AcceptInvitationPage({
   if (preview.isPending)
     return (
       <OnboardingNotice title="Join ComplyHR">
-        <Typography role="status">Checking your invitation…</Typography>
+        <LoadingState label="Checking your invitation…" />
       </OnboardingNotice>
     )
 

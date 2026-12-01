@@ -35,6 +35,7 @@ import {
 } from './api'
 import MemberStatusChip from './MemberStatusChip'
 import PermissionOverrides from './PermissionOverrides'
+import { LoadingState } from '../../app/Loading'
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' })
 
@@ -103,7 +104,7 @@ export default function MemberPage({ user }: { user: AuthenticatedUser }) {
     return (
       <Stack spacing={5}>
         {back}
-        <Typography role="status">Loading team member…</Typography>
+        <LoadingState label="Loading team member…" />
       </Stack>
     )
   if (query.isError || !member)

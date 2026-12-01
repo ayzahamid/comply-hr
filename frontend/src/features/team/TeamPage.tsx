@@ -34,6 +34,7 @@ import {
 import InvitationsSection from './InvitationsSection'
 import InviteDialog from './InviteDialog'
 import MemberStatusChip from './MemberStatusChip'
+import { LoadingState } from '../../app/Loading'
 
 const initial: MemberFilters = { query: '', status: '', roleId: '', page: 1 }
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
@@ -180,11 +181,7 @@ export default function TeamPage({ user }: { user: AuthenticatedUser }) {
             </TextField>
           )}
         </Box>
-        {members.isPending && (
-          <Typography sx={{ p: 6 }} role="status">
-            Loading team members…
-          </Typography>
-        )}
+        {members.isPending && <LoadingState label="Loading team members…" />}
         {members.isError && (
           <Box sx={{ p: 6 }}>
             <RequestError

@@ -23,6 +23,7 @@ import {
 } from './api'
 import OnboardingNotice from './OnboardingNotice'
 import { passwordFields, passwordsMatch } from './passwordFields'
+import { LoadingState } from '../../app/Loading'
 
 const schema = z
   .object({
@@ -272,9 +273,7 @@ export default function RegisterPage() {
           </Typography>
         </Stack>
         {options.isPending && (
-          <Typography role="status">
-            Loading country and currency options…
-          </Typography>
+          <LoadingState label="Loading country and currency options…" />
         )}
         {options.isError && (
           <Stack spacing={3} sx={{ alignItems: 'flex-start' }}>

@@ -14,6 +14,7 @@ import {
   type RegistrationOptions,
 } from '../onboarding/api'
 import { statusLabels, type OrganizationRow } from '../platform/api'
+import { LoadingState } from '../../app/Loading'
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Enter your organization name.').max(150),
@@ -212,7 +213,7 @@ export default function SettingsPage({ user }: { user: AuthenticatedUser }) {
           }}
         />
       ) : !settings.data || !options.data ? (
-        <Typography role="status">Loading settings…</Typography>
+        <LoadingState label="Loading settings…" />
       ) : (
         <>
           <Stack spacing={1}>

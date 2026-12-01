@@ -57,6 +57,7 @@ import DeleteEmployeeDialog from './DeleteEmployeeDialog'
 import EmployeeStatusChip from './EmployeeStatusChip'
 import { useEmployeeOptions } from './form'
 import { visuallyHidden } from '../../app/visuallyHidden'
+import { LoadingState } from '../../app/Loading'
 
 type ViewState = Omit<EmployeeQuery, 'q'>
 
@@ -391,11 +392,7 @@ export default function EmployeesPage({ user }: { user: AuthenticatedUser }) {
             </Box>
           )}
         </Stack>
-        {list.isPending && (
-          <Typography sx={{ p: 6 }} role="status">
-            Loading employees…
-          </Typography>
-        )}
+        {list.isPending && <LoadingState label="Loading employees…" />}
         {list.isError && (
           <Box sx={{ p: 6 }}>
             <RequestError

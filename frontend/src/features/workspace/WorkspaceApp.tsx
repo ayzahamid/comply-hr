@@ -6,7 +6,6 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined'
-import { Typography } from '@mui/material'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppShell, { type ShellItem } from '../../app/AppShell'
@@ -14,6 +13,7 @@ import AccountPage from '../authentication/AccountPage'
 import type { AuthenticatedUser } from '../authentication/api'
 import { hasPermission } from '../authentication/permissions'
 import ImpersonationBanner from '../platform/ImpersonationBanner'
+import { LoadingState } from '../../app/Loading'
 
 const EmployeesPage = lazy(() => import('../employees/EmployeesPage'))
 const NewEmployeePage = lazy(() => import('../employees/NewEmployeePage'))
@@ -109,7 +109,7 @@ export default function WorkspaceApp({
         )
       }
     >
-      <Suspense fallback={<Typography role="status">Loading…</Typography>}>
+      <Suspense fallback={<LoadingState label="Loading…" />}>
         <Routes>
           <Route path="workspace" element={<AccountPage user={user} />} />
           <Route

@@ -56,6 +56,10 @@ describe('authentication interface', () => {
       'Checking your session',
     )
     expect(screen.queryByText('Amina Khan')).not.toBeInTheDocument()
+    // A reload must not flash the sign-in layout before the session resolves.
+    expect(
+      screen.queryByText(/Workforce and compensation management/),
+    ).not.toBeInTheDocument()
     await act(async () => respond(json({ data: account })))
     expect((await accountMain()).getByText('Amina Khan')).toBeVisible()
   })

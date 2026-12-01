@@ -31,6 +31,7 @@ import {
   useEmployeeOptions,
   type EmployeeOptions,
 } from './form'
+import { LoadingState } from '../../app/Loading'
 
 function createSchema(currency: string | null) {
   return generalSchema.extend({
@@ -197,7 +198,7 @@ export default function NewEmployeePage({ user }: { user: AuthenticatedUser }) {
           resource="form"
         />
       ) : loading ? (
-        <Typography role="status">Loading form…</Typography>
+        <LoadingState label="Loading form…" />
       ) : options.jobTitles.data?.length === 0 ? (
         <Alert severity="info">
           Add a job title before adding employees.{' '}

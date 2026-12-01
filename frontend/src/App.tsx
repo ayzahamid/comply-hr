@@ -1,10 +1,4 @@
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { Alert, Button, Stack } from '@mui/material'
 import {
   useQuery,
   useQueryClient,
@@ -14,6 +8,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ApiError } from './app/api'
 import AppShell from './app/AppShell'
+import { PageLoader } from './app/Loading'
 import {
   currentUser,
   signIn,
@@ -113,21 +108,7 @@ export default function App() {
     await navigate('/login', { replace: true })
   }
 
-  if (session.isPending) {
-    return (
-      <AuthFrame>
-        <Stack
-          direction="row"
-          sx={{ alignItems: 'center' }}
-          spacing={3}
-          role="status"
-        >
-          <CircularProgress size={20} aria-hidden="true" />
-          <Typography>Checking your session…</Typography>
-        </Stack>
-      </AuthFrame>
-    )
-  }
+  if (session.isPending) return <PageLoader label="Checking your session…" />
 
   if (session.isError) {
     const permissionDenied =
@@ -203,13 +184,7 @@ export default function App() {
       ? '/dashboard'
       : '/workspace'
   return (
-    <Suspense
-      fallback={
-        <AuthFrame>
-          <Typography role="status">Loading…</Typography>
-        </AuthFrame>
-      }
-    >
+    <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route
           path="/login"

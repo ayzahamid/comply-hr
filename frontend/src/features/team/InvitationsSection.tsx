@@ -30,6 +30,7 @@ import {
   type Invitation,
 } from './api'
 import { visuallyHidden } from '../../app/visuallyHidden'
+import { LoadingState } from '../../app/Loading'
 
 const date = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -105,11 +106,7 @@ export default function InvitationsSection({
         </Typography>
         {error && !revoking && <Alert severity="error">{error}</Alert>}
       </Stack>
-      {query.isPending && (
-        <Typography role="status" sx={{ px: { xs: 4, sm: 5 }, pb: 5 }}>
-          Loading invitations…
-        </Typography>
-      )}
+      {query.isPending && <LoadingState label="Loading invitations…" />}
       {query.isError && (
         <Box sx={{ px: { xs: 4, sm: 5 }, pb: 5 }}>
           <RequestError

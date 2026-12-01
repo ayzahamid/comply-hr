@@ -21,6 +21,7 @@ import {
 } from './api'
 import { moneyFormat, plural } from './presentation'
 import SalaryDistribution from './SalaryDistribution'
+import { LoadingState } from '../../app/Loading'
 
 const noSalary = 'No salaries in this selection'
 
@@ -342,9 +343,7 @@ export default function CompensationPage({
           <Box sx={{ mt: 4 }}>{clear}</Box>
         )}
       </Paper>
-      {report.isPending && (
-        <Typography role="status">Loading compensation…</Typography>
-      )}
+      {report.isPending && <LoadingState label="Loading compensation…" />}
       {report.isError && (
         <RequestError
           error={report.error}

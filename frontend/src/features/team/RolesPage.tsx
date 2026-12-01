@@ -20,6 +20,7 @@ import RequestError from '../../app/RequestError'
 import type { AuthenticatedUser } from '../authentication/api'
 import { hasPermission } from '../authentication/permissions'
 import { listRoles, roleType, rolesKey } from './api'
+import { LoadingState } from '../../app/Loading'
 
 export default function RolesPage({ user }: { user: AuthenticatedUser }) {
   const notice = (useLocation().state as { notice?: string } | null)?.notice
@@ -64,11 +65,7 @@ export default function RolesPage({ user }: { user: AuthenticatedUser }) {
         </Alert>
       )}
       <Paper variant="outlined" sx={{ minWidth: 0, overflow: 'hidden' }}>
-        {query.isPending && (
-          <Typography sx={{ p: 6 }} role="status">
-            Loading roles…
-          </Typography>
-        )}
+        {query.isPending && <LoadingState label="Loading roles…" />}
         {query.isError && (
           <Box sx={{ p: 6 }}>
             <RequestError

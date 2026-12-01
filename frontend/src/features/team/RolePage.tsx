@@ -45,6 +45,7 @@ import {
   type Permission,
   type Role,
 } from './api'
+import { LoadingState } from '../../app/Loading'
 
 const schema = z.object({
   name: z
@@ -407,7 +408,7 @@ export default function RolePage({
           resource="role"
         />
       ) : loading ? (
-        <Typography role="status">Loading role…</Typography>
+        <LoadingState label="Loading role…" />
       ) : (
         <>
           <Stack
